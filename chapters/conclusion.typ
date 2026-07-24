@@ -2,7 +2,7 @@
 
 == Fazit
 
-Die vorliegende Arbeit untersucht eine Forschungsfrage, die aus zwei Teilproblemen öffentlicher Kiosk-Systeme entsteht: einerseits dem bewussten Verzicht auf Login-Mechanismen @jain2011biometrics[S.~1--2], andererseits dem fehlenden persistenten Gedächtnis großer Sprachmodelle über Sitzungsgrenzen hinweg @xu2022beyondgoldfish[S.~5180]:
+Die vorliegende Arbeit untersucht eine Forschungsfrage, die aus zwei Teilproblemen öffentlicher Kiosk-Systeme entsteht: einerseits dem bewussten Verzicht auf Login-Mechanismen @jain2004biometrics[S.~5], andererseits dem fehlenden persistenten Gedächtnis großer Sprachmodelle über Sitzungsgrenzen hinweg @xu2022beyondgoldfish[S.~5180]:
 
 #rect(width: 100%, inset: (x: 12pt, y: 10pt), radius: 4pt, stroke: 0.5pt)[
   _„Wie kann ein öffentlicher KI-Assistent durch kamerabasierte Gesichtserkennung mittels Deep-Learning-Embeddings wiederkehrende Nutzer identifizieren und eine sitzungsübergreifend personalisierte Konversationserfahrung bereitstellen?"_
@@ -22,7 +22,7 @@ Diese Antwort stützt sich auf die dreimonatige Erprobung im realen Betrieb und 
 
 Der Prototyp eröffnet mehrere Weiterentwicklungsrichtungen.
 
-Die erste ist die Domänenübertragung: Das System ist nicht auf den SAP-Kiosk beschränkt, sondern auf alle Situationen übertragbar, in denen Nutzer bekannt sind, aber keine Login-Infrastruktur existiert @jain2011biometrics[S.~1--2]. Denkbare Felder sind die Pflege (Begrüßung beim Betreten eines Patientenzimmers ohne Geräteentsperrung), der Bildungsbereich (adaptive Lernsysteme, die die Lernhistorie ohne Login laden) und der Handel (Beratungssysteme, die Stammkunden wiedererkennen).
+Die erste ist die Domänenübertragung: Das System ist nicht auf den SAP-Kiosk beschränkt, sondern auf alle Situationen übertragbar, in denen Nutzer bekannt sind, aber keine Login-Infrastruktur existiert @jain2004biometrics[S.~5]. Denkbare Felder sind die Pflege (Begrüßung beim Betreten eines Patientenzimmers ohne Geräteentsperrung), der Bildungsbereich (adaptive Lernsysteme, die die Lernhistorie ohne Login laden) und der Handel (Beratungssysteme, die Stammkunden wiedererkennen).
 
 Die zweite Richtung ist die datenschutzrechtliche Produktivierung. Der Prototyp entstand unter internen Laborbedingungen; die in Kap.~3.5 genannten Voraussetzungen lassen sich in drei Schritte gliedern:
 (1) _Opt-in-Mechanismus_ gemäß Art.~9 Abs.~2 lit.~a DSGVO --- ein Einwilligungs-Dialog, in dem Nutzer der Verarbeitung biometrischer Daten vor der ersten Registrierung aktiv zustimmen;
