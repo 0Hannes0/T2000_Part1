@@ -135,7 +135,7 @@ Die Persistenzschicht speichert die Gesichtsembeddings und das Gesprächsgedäch
       strong[Persistenzlösung], strong[K8s-fähig], strong[ANN-Index], strong[Embedding-Dim.], strong[Ergebnis],
     ),
     [Qdrant], [Ja], [HNSW (COSINE)], [512-dim (ArcFace) + 384-dim (RAG)], [*Gewählt*],
-    [SAP HANA Cloud Vector Engine], [Ja (Cloud-managed)], [Proprietär], [Flexibel], [Nicht gewählt],
+    [SAP HANA Cloud Vector Engine], [Ja (Cloud-managed)], [HNSW (Cloud-managed)], [Flexibel], [Nicht gewählt],
     [SQLite], [Nein (POSIX-Lock)], [Kein ANN-Index], [Beliebig], [Nur lokal],
   ),
   kind: table,
