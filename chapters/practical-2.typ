@@ -33,11 +33,11 @@ Es ruft den Endpunkt `/api/summarize` auf, der die Gesprächshistorie an ein Spr
 Ein fester JSON-Schema-Prompt zwingt das Modell, genau die drei Felder `summary`, `facts_sentences` und `facts` zurückzugeben --- die Ausgabe ist damit direkt maschinenlesbar.
 
 Die `facts_sentences` sind bewusst als kurze Einzelaussagen gespeichert --- ein Fakt pro Chunk.
-Das ist für die spätere Suche wichtig: Ein einzelner, klarer Satz liegt im Vektorraum an einer eindeutigen Stelle, während ein längerer Absatz mehrere Themen mischt und dadurch schwerer wiederzufinden ist @xu2022beyondgoldfish[S.~1].
+Das ist für die spätere Suche wichtig: Ein einzelner, klarer Satz liegt im Vektorraum an einer eindeutigen Stelle, während ein längerer Absatz mehrere Themen mischt und dadurch schwerer wiederzufinden ist @xu2022beyondgoldfish[S.~5180].
 Dabei wird nicht jeder Satz zu einem Fakt: Das Modell extrahiert nur dort Aussagen, wo es einen persönlichen Bezug gibt --- etwa eine Vorliebe oder ein wiederkehrendes Thema --- und höchstens fünf davon.
 Das `facts`-Feld enthält dagegen stabile Kerndaten als Metadaten, die ohne Vektorsuche sofort für Begrüßung und Sitzungskonfiguration bereitstehen.
 
-Das Aufteilen in drei Kanäle folgt dem Grundgedanken von MemGPT: ein kompakter Hauptkontext (hier `summary` beim Session-Start) neben einem externen Speicher (hier die `facts_sentences`-Chunks für die Suche während der Sitzung) @packer2024memgpt[S.~1--3]. Die komplette Gesprächshistorie mitzuschleppen, würde dagegen nur das Kontextfenster füllen, ohne dass sich einzelne Fakten gezielt abrufen ließen (vgl. @liu2023lostinthemiddle[S.~4--6] und Kap.~2.3.1).
+Das Aufteilen in drei Kanäle folgt dem Grundgedanken von MemGPT: ein kompakter Hauptkontext (hier `summary` beim Session-Start) neben einem externen Speicher (hier die `facts_sentences`-Chunks für die Suche während der Sitzung) @packer2024memgpt[S.~1--3]. Die komplette Gesprächshistorie mitzuschleppen, würde dagegen nur das Kontextfenster füllen, ohne dass sich einzelne Fakten gezielt abrufen ließen (vgl. @liu2023lostinthemiddle[S.~160--161] und Kap.~2.3.1).
 
 == RAG-Retrieval und Kontext-Injektion
 
@@ -70,11 +70,11 @@ Sobald der Nutzer in der laufenden Sitzung zum ersten Mal etwas sagt, startet de
 Die Anfrage wird zunächst in einen Vektor umgewandelt: `embed()` in `backend/services/embedder.py` lässt das Modell `all-MiniLM-L12-v2` @reimers2019sbert[S.~3982--3984] lokal laufen und liefert einen 384-dimensionalen Vektor zurück.
 Das geht schnell und ohne Netzwerk (~5~ms bei warmem Modell).
 Dieser Vektor ist der Suchschlüssel für `find_relevant_chunks(person_id, k=3)` in `presence/db/store.py`: Die Funktion durchsucht nur die Chunks dieser Person nach den drei ähnlichsten `facts_sentences`.
-Anfrage und gespeicherte Sätze liegen im selben 384-dimensionalen Raum, sodass sich thematische Nähe direkt messen lässt @karpukhin2020dpr[S.~1--2]; die Suche läuft über den HNSW-Index von Qdrant (vgl. Kap.~3.4) @malkov2020hnsw[S.~1--2].
+Anfrage und gespeicherte Sätze liegen im selben 384-dimensionalen Raum, sodass sich thematische Nähe direkt messen lässt @lewis2020rag[S.~9466]; die Suche läuft über den HNSW-Index von Qdrant (vgl. Kap.~3.4) @malkov2020hnsw[S.~824--825].
 
 Für die Aktualität sorgt zusätzlich die Injektion zum Sitzungsbeginn: Beim `person_arrived`-Event holt `_get_last_summary()` den neuesten `[summary]`-Chunk und schreibt ihn in `session.instructions`.
 So kennt das Sprachmodell schon ab dem ersten Wort grob den letzten Gesprächsstand des Besuchers --- ohne dass dieser sein Vorwissen erneut erklären muss.
-Der Vorteil von RAG ist dabei, dass sich das Modell mit neuen, nutzerspezifischen Informationen anreichern lässt, ohne es neu zu trainieren (vgl. Kap.~2.3.3) @lewis2020rag[S.~4].
+Der Vorteil von RAG ist dabei, dass sich das Modell mit neuen, nutzerspezifischen Informationen anreichern lässt, ohne es neu zu trainieren (vgl. Kap.~2.3.3) @lewis2020rag[S.~9460].
 
 Ein Beispiel aus dem SAP-Alltag macht den Nutzen greifbar: Ein SAP-Berater bereitet am Kiosk einen Kundentermin vor und sucht Infos für einen bestimmten Kunden --- etwa die Müller AG, die eine S/4HANA-Migration plant.
 Das System merkt sich diesen Kontext (Kunde Müller AG, Thema Migration).
@@ -86,8 +86,8 @@ Findet die Suche passende Chunks, spielt das Backend sie als Systemnachricht in 
 Findet sie nichts, läuft die Sitzung ohne Zusatzkontext weiter --- das Gespräch funktioniert trotzdem, nur eben ohne persönliche Anreicherung.
 
 Der RAG-Abruf hat aber eine eingebaute Schwachstelle: Gibt die Suche thematisch unpassende Chunks zurück --- weil die Anfrage zufällig ähnliche Vektorwerte wie ein fremdes Thema hat --- landen diese als vermeintlich relevanter Kontext beim Sprachmodell, ohne dass das System den Fehler bemerkt.
-Solche stillen Fehltreffer sind ein bekanntes Problem bei RAG-Systemen @karpukhin2020dpr[S.~2].
-Zwei Designentscheidungen halten das Risiko klein: die kurzen Einzelaussagen der `facts_sentences` (ein Fakt pro Chunk, vgl. Kap.~6.1), sodass ein Chunk nie mehrere Themen mischt, und die Filterung auf `person_id`, sodass fremde Profile gar nicht in die Suche geraten. Ein Restrisiko bleibt --- thematisch ähnliche, aber inhaltlich unpassende Fakten derselben Person ---, wird durch `k=3` und die Ähnlichkeitsschwelle des Index aber begrenzt. Dasselbe knappe `k=3` hält auch das „Lost in the Middle"-Problem fern, bei dem Modelle Informationen in der Mitte langer Kontexte schlechter nutzen (vgl. Kap.~2.3.1): Drei kompakte, thematisch passende Fakten im Prompt sind besser abrufbar als eine lange, ungezielte Historie @liu2023lostinthemiddle[S.~4--6], sodass deren Position unkritisch bleibt.
+Solche stillen Fehltreffer sind ein bekanntes Problem bei RAG-Systemen @lewis2020rag[S.~9466].
+Zwei Designentscheidungen halten das Risiko klein: die kurzen Einzelaussagen der `facts_sentences` (ein Fakt pro Chunk, vgl. Kap.~6.1), sodass ein Chunk nie mehrere Themen mischt, und die Filterung auf `person_id`, sodass fremde Profile gar nicht in die Suche geraten. Ein Restrisiko bleibt --- thematisch ähnliche, aber inhaltlich unpassende Fakten derselben Person ---, wird durch `k=3` und die Ähnlichkeitsschwelle des Index aber begrenzt. Dasselbe knappe `k=3` hält auch das „Lost in the Middle"-Problem fern, bei dem Modelle Informationen in der Mitte langer Kontexte schlechter nutzen (vgl. Kap.~2.3.1): Drei kompakte, thematisch passende Fakten im Prompt sind besser abrufbar als eine lange, ungezielte Historie @liu2023lostinthemiddle[S.~160--161], sodass deren Position unkritisch bleibt.
 
 == Gruppen-Sessions und History-Isolation
 
