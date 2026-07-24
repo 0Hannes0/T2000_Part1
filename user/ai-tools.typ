@@ -10,7 +10,7 @@
   ("Claude",
     (
       [Hilfe bei der Entwicklung],
-      [Überarbeitung und Korrektur von Kapiteltexten],
+      [Korrektur von Kapiteltexten],
       [Hilfe bei Formulierungen],
     ),
   ),

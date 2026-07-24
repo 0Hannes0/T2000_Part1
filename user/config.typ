@@ -33,9 +33,9 @@
   course:            "TIK24",
   study-program:     "Informatik",
   company:           "SAP SE, 88677 Markdorf",
-  company-supervisor:"[Projektbetreuer]",
+  company-supervisor:"Albrecht Gunter",
   supervisor:        "[Gutachter DHBW]",
-  submission-date:   "[Abgabedatum]",
+  submission-date:   "07.09.2026",
 
   // Seminar paper only
   lecture:           "[Vorlesung]",

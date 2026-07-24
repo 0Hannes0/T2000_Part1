@@ -8,13 +8,13 @@ Die Begründungen zur Modell- und Persistenzwahl stehen in Kap.~3.3 und Kap.~3.4
 
 == Biometrische Identifikation mit InsightFace
 
-Die Embedding-Berechnung nutzt das InsightFace-Modellpaket buffalo\_l mit dem Modell w600k\_r50 (ArcFace ResNet50) @guo2021scrfd[S.~1--2]: 512-dimensionale Embeddings aus einem 112×112-px-Crop, berechnet über die ONNX Runtime (CPU) in ~80 ms, bei einer LFW-Genauigkeit von 99,83 % und `SIMILARITY_THRESHOLD` = 0,52 (vollständige Kennwerte siehe Anhang A2).
+Die Embedding-Berechnung nutzt das InsightFace-Modellpaket buffalo\_l mit dem Modell w600k\_r50 (ArcFace ResNet50) @deng2019arcface[S.~3--5]: 512-dimensionale Embeddings aus einem 112×112-px-Crop, berechnet über die ONNX Runtime (CPU) in ~80 ms, bei einer LFW-Genauigkeit von 99,83 % und `SIMILARITY_THRESHOLD` = 0,52 (vollständige Kennwerte siehe Anhang A2).
 
 Sobald der Presence Service ein aktives Gesicht identifiziert hat, beginnt die Identifikation mit der Embedding-Berechnung.
 Ausgangspunkt ist die Bounding Box aus Kap.~4.1.
 Dieser Bildausschnitt wird in `face_id.py` auf 112×112 Pixel skaliert --- die Eingabegröße, die das w600k\_r50-Modell erwartet.
 
-Aus diesem Crop berechnet das Modell ein L2-normiertes, 512-dimensionales Embedding --- den biometrischen Fingerabdruck der Person im Embedding-Raum aus Kap.~2.2.1 @schroff2015facenet[S.~1], @taigman2014deepface[S.~1]. Als Ähnlichkeitsmaß dient der Kosinus-Score (Werte nahe 1,0 = hohe Übereinstimmung); der Schwellenwert `SIMILARITY_THRESHOLD` trennt „gleiche Person" von „neue Person".
+Aus diesem Crop berechnet das Modell ein L2-normiertes, 512-dimensionales Embedding --- den biometrischen Fingerabdruck der Person im Embedding-Raum aus Kap.~2.2.1 @schroff2015facenet[S.~1], @taigman2014deepface[S.~1701]. Als Ähnlichkeitsmaß dient der Kosinus-Score (Werte nahe 1,0 = hohe Übereinstimmung); der Schwellenwert `SIMILARITY_THRESHOLD` trennt „gleiche Person" von „neue Person".
 
 Der Schwellenwert wurde iterativ kalibriert. Startpunkt war der Literaturwert 0,65 für ArcFace-Verifikation @deng2019arcface[S.~4--5]. Bei frontaler Aufnahme und normalem Licht liegen die Kosinus-Scores echter Wiedererkennungen bei 0,82--0,93; bei verändertem Winkel oder Licht fallen sie auf 0,57--0,74. Mit dem Literatur-Startwert 0,65 würden Grenzfälle bei 0,63--0,64 fälschlich als neue Person gewertet. Eine eigene Messreihe bestätigte das und führte zur Absenkung auf 0,52 --- die konkreten Score-Werte und Ablehnungsscores fremder Personen stehen in Kap.~7.1.
 
