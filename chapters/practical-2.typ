@@ -70,7 +70,7 @@ Sobald der Nutzer in der laufenden Sitzung zum ersten Mal etwas sagt, startet de
 Die Anfrage wird zunächst in einen Vektor umgewandelt: `embed()` in `backend/services/embedder.py` lässt das Modell `all-MiniLM-L12-v2` @reimers2019sbert[S.~3982--3984] lokal laufen und liefert einen 384-dimensionalen Vektor zurück.
 Das geht schnell und ohne Netzwerk (~5~ms bei warmem Modell).
 Dieser Vektor ist der Suchschlüssel für `find_relevant_chunks(person_id, k=3)` in `presence/db/store.py`: Die Funktion durchsucht nur die Chunks dieser Person nach den drei ähnlichsten `facts_sentences`.
-Anfrage und gespeicherte Sätze liegen im selben 384-dimensionalen Raum, sodass sich thematische Nähe direkt messen lässt @lewis2020rag[S.~9466]; die Suche läuft über den HNSW-Index von Qdrant (vgl. Kap.~3.4) @malkov2020hnsw[S.~824--825].
+Anfrage und gespeicherte Sätze liegen im selben 384-dimensionalen Raum, sodass sich thematische Nähe direkt messen lässt @lewis2020rag[S.~9460]; die Suche läuft über den HNSW-Index von Qdrant (vgl. Kap.~3.4) @malkov2020hnsw[S.~824--825].
 
 Für die Aktualität sorgt zusätzlich die Injektion zum Sitzungsbeginn: Beim `person_arrived`-Event holt `_get_last_summary()` den neuesten `[summary]`-Chunk und schreibt ihn in `session.instructions`.
 So kennt das Sprachmodell schon ab dem ersten Wort grob den letzten Gesprächsstand des Besuchers --- ohne dass dieser sein Vorwissen erneut erklären muss.
