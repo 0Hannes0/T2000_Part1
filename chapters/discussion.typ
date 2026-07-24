@@ -14,7 +14,7 @@ Der Prototyp wurde über rund drei Monate im täglichen Bürobetrieb ausgiebig e
       strong[Anforderung], strong[Ziel], strong[Ergebnis], strong[Status],
     ),
     [A-01 Embedding-Latenz], [≤ 100 ms], [~80 ms], [erfüllt],
-    [A-02 Erkennungsgenauigkeit], [≥ 99~% (LFW) / ≥ 95~% (real)], [99,83 % (Benchmark) / 96,2 % (eigene Messreihe, n=53)], [erfüllt],
+    [A-02 Erkennungsgenauigkeit], [≥ 99 % (LFW-Benchmark)], [99,83 % (Benchmark); 96,2 % unter realen Bedingungen (n=53)], [erfüllt],
     [A-03 Betrieb ohne GPU], [CPU-only], [CPU-only (ONNX Runtime)], [erfüllt],
     [A-04 keine Falschakzeptanz], [im Betrieb], [kein False-Accept im internen 3-Personen-Testbetrieb über 3 Monate], [erfüllt],
     [A-05 sitzungsübergreifender Kontext], [Kontext aus Vorsitzung verfügbar], [im Testbetrieb erfüllt], [erfüllt],
@@ -27,7 +27,7 @@ Alle fünf Anforderungen wurden erfüllt. Die folgenden Abschnitte begründen di
 
 == Erkennungsgenauigkeit
 
-Das eingesetzte Modell liegt mit 99,83 % LFW-Genauigkeit auf dem Niveau etablierter Verfahren (Vergleich in Kap.~3.3). Unter realen Kiosk-Bedingungen ergibt die eigene Messreihe (42 Wiedererkennungsversuche + 11 Fremde, n=53 Paare) eine Verifikationsgenauigkeit von 96,2 % (51 von 53 korrekt). Für den Kiosk-Betrieb ist das ausreichend, denn ein Fehler bedeutet hier eine falsche Begrüßung und kein Sicherheitsrisiko. Über den gesamten dreimonatigen Testbetrieb trat kein einziger False-Accept auf --- auch nicht bei Personen im Kamerabild, die nicht im System registriert waren: Keine von ihnen wurde fälschlich als bekannter Nutzer begrüßt.
+Das eingesetzte Modell liegt mit 99,83 % LFW-Genauigkeit auf dem Niveau etablierter Verfahren (Vergleich in Kap.~3.3) --- damit ist A-02 auf Basis des publizierten Benchmarks erfüllt. Wie sich das Modell unter realen Kiosk-Bedingungen verhält, zeigt die eigene Messreihe: Aus 42 Wiedererkennungsversuchen und 11 Fremden (n=53 Paare) ergibt sich eine Verifikationsgenauigkeit von 96,2 % (51 von 53 korrekt). Für den Kiosk-Betrieb ist das ausreichend, denn ein Fehler bedeutet hier eine falsche Begrüßung und kein Sicherheitsrisiko. Über den gesamten dreimonatigen Testbetrieb trat kein einziger False-Accept auf --- auch nicht bei Personen im Kamerabild, die nicht im System registriert waren: Keine von ihnen wurde fälschlich als bekannter Nutzer begrüßt.
 
 Wie sich Schwellenwert und Erkennung im Feld verhalten, zeigt die folgende Tabelle mit eigenen Messwerten:
 
