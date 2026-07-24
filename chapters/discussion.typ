@@ -42,14 +42,14 @@ Wie sich Schwellenwert und Erkennung im Feld verhalten, zeigt die folgende Tabel
     ),
     [Frontale Aufnahme, normales Licht], [0,82--0,93], [✓ korrekt erkannt],
     [Anderer Winkel / verändertes Licht], [0,57--0,74], [✓ korrekt erkannt],
-    [Extremer Winkel], [0,40], [✗ verpasst (unter Schwellenwert)],
+    [Stark veränderter Kamerawinkel (Setup-Wechsel, hohe Montage)], [0,40], [✗ verpasst (unter Schwellenwert)],
     [Fremde Person gegen registriertes Profil], [−0,04 bis −0,09], [✓ korrekt abgelehnt],
   ),
   kind: table,
   caption: [Eigene Kosinus-Score-Messreihe zur Schwellenwert-Kalibrierung (Schwellenwert: 0,52)],
 ) <tab:scores>
 
-Der Schwellenwert 0,52 sitzt damit klar zwischen dem niedrigsten korrekten Treffer (0,63) und dem ersten Ausreißer bei extremem Winkel (0,40) --- und weit über den negativen Scores fremder Personen. Der Literatur-Startwert von 0,65 @deng2019arcface[S.~4--5] hätte die Grenzfälle bei 0,57--0,64 fälschlich als neue Person gewertet; der kalibrierte Betriebspunkt 0,52 deckt auch diese Fälle zuverlässig ab. Für den Kiosk, wo eine Falschablehnung nur störend, eine Falschakzeptanz aber schwerwiegender ist, ist dieser Betriebspunkt angemessen.
+Der Schwellenwert 0,52 sitzt damit klar zwischen dem niedrigsten korrekten Treffer (0,57) und dem Ausreißer bei stark verändertem Kamerawinkel durch Setup-Wechsel (0,40) --- und weit über den negativen Scores fremder Personen. Der Literatur-Startwert von 0,65 @deng2019arcface[S.~4--5] hätte die Grenzfälle bei 0,57--0,64 fälschlich als neue Person gewertet; der kalibrierte Betriebspunkt 0,52 deckt auch diese Fälle zuverlässig ab. Für den Kiosk, wo eine Falschablehnung nur störend, eine Falschakzeptanz aber schwerwiegender ist, ist dieser Betriebspunkt angemessen.
 
 Der LFW-Wert von 99,83 % ist dabei ein publizierter Benchmark des Modells, keine eigene Messung --- er belegt die grundsätzliche Eignung des Verfahrens, während die Feld-Tauglichkeit im eigenen Testbetrieb über die Schwellenwert-Kalibrierung am Einsatzstandort bestätigt wurde (vgl. Kap.~5.1). Da ein Kiosk dauerhaft an einem festen Platz mit stabilem Licht steht, genügt diese Kalibrierung einmalig bei der Inbetriebnahme. Das System ist damit passgenau auf den vorgesehenen Einsatz --- einen internen, datenschutzkonform eingewilligten Personenkreis --- zugeschnitten und dort zuverlässig. Für eine spätere Öffnung auf ein breites Publikum ließe sich die Erkennung über verschiedene Bevölkerungsgruppen hinweg zusätzlich absichern, wie es bei öffentlichen biometrischen Systemen üblich ist @buolamwini2018gendershades[S.~2--7] (vgl.~Kap.~3.7).
 
