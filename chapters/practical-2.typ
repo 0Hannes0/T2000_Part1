@@ -21,7 +21,7 @@ Das System legt die Informationen in drei getrennten Kanälen ab, die sich in De
       strong[Feld], strong[Inhalt], strong[Persistenz],
     ),
     [`summary`], [1--2 Sätze, die die Session kurz zusammenfassen (neutral, dritte Person)], [1 Chunk mit `[summary]`-Tag; beim nächsten Besuch zu Sitzungsbeginn eingespielt (`_get_last_summary()`)],
-    [`facts_sentences`], [Bis zu 5 kurze Einzelaussagen --- aber nur, wo es sich lohnt: persönliche Vorlieben und Themen, nicht jeder Satz und keine Tool-Ergebnisse], [Je 1 Chunk pro Satz; 384-dim Vektor für das RAG-Retrieval],
+    [`facts_sentences`], [kurze Einzelaussagen --- aber nur, wo es sich lohnt: persönliche Vorlieben und Themen, nicht jeder Satz und keine Tool-Ergebnisse], [Je 1 Chunk pro Satz; 384-dim Vektor für das RAG-Retrieval],
     [`facts`], [Stabile Kerndaten: name, location, language\_preference, role, company], [Als metadata-Payload im Profil; kein Chunk-Embedding],
   ),
   kind: table,
@@ -68,7 +68,7 @@ Das Aufteilen in drei Kanäle folgt dem Grundgedanken von MemGPT: ein kompakter 
 
 Sobald der Nutzer in der laufenden Sitzung zum ersten Mal etwas sagt, startet der RAG-Abruf.
 Die Anfrage wird zunächst in einen Vektor umgewandelt: `embed()` in `backend/services/embedder.py` lässt das Modell `all-MiniLM-L12-v2` @reimers2019sbert[S.~3982--3984] lokal laufen und liefert einen 384-dimensionalen Vektor zurück.
-Das geht schnell und ohne Netzwerk (~5~ms bei warmem Modell) --- früher lief dieser Schritt als Remote-Aufruf über SAP AI Core und dauerte rund 900~ms.
+Das geht schnell und ohne Netzwerk (~5~ms bei warmem Modell).
 Dieser Vektor ist der Suchschlüssel für `find_relevant_chunks(person_id, k=3)` in `presence/db/store.py`: Die Funktion durchsucht nur die Chunks dieser Person nach den drei ähnlichsten `facts_sentences`.
 Anfrage und gespeicherte Sätze liegen im selben 384-dimensionalen Raum, sodass sich thematische Nähe direkt messen lässt @karpukhin2020dpr[S.~1--2]; die Suche läuft über den HNSW-Index von Qdrant (vgl. Kap.~3.4) @malkov2020hnsw[S.~1--2].
 
