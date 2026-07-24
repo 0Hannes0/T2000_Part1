@@ -27,7 +27,7 @@ Alle fünf Anforderungen wurden erfüllt. Die folgenden Abschnitte begründen di
 
 == Erkennungsgenauigkeit
 
-Das eingesetzte Modell liegt mit 99,83 % LFW-Genauigkeit auf dem Niveau etablierter Verfahren (Vergleich in Kap.~3.3) --- damit ist A-02 auf Basis des publizierten Benchmarks erfüllt. Wie sich das Modell unter realen Kiosk-Bedingungen verhält, zeigt die eigene Messreihe: Aus 42 Wiedererkennungsversuchen und 11 Fremden (n=53 Paare) ergibt sich eine Verifikationsgenauigkeit von 96,2 % (51 von 53 korrekt). Für den Kiosk-Betrieb ist das ausreichend, denn ein Fehler bedeutet hier eine falsche Begrüßung und kein Sicherheitsrisiko. Über den gesamten dreimonatigen Testbetrieb trat kein einziger False-Accept auf --- auch nicht bei Personen im Kamerabild, die nicht im System registriert waren: Keine von ihnen wurde fälschlich als bekannter Nutzer begrüßt.
+Das Ziel von ≥ 95~% wird sowohl durch den publizierten Benchmark (99,83 % LFW, Vergleich in Kap.~3.3) als auch durch die eigene Messreihe unter realen Kiosk-Bedingungen erfüllt: Aus 42 Wiedererkennungsversuchen und 11 Fremden (n=53 Paare) ergibt sich eine Verifikationsgenauigkeit von 96,2 % (51 von 53 korrekt). Für den Kiosk-Betrieb ist das ausreichend, denn ein Fehler bedeutet hier eine falsche Begrüßung und kein Sicherheitsrisiko. Über den gesamten dreimonatigen Testbetrieb trat kein einziger False-Accept auf --- auch nicht bei Personen im Kamerabild, die nicht im System registriert waren: Keine von ihnen wurde fälschlich als bekannter Nutzer begrüßt.
 
 Wie sich Schwellenwert und Erkennung im Feld verhalten, zeigt die folgende Tabelle mit eigenen Messwerten:
 
@@ -41,7 +41,7 @@ Wie sich Schwellenwert und Erkennung im Feld verhalten, zeigt die folgende Tabel
       strong[Bedingung], strong[Kosinus-Score], strong[Ergebnis],
     ),
     [Frontale Aufnahme, normales Licht], [0,82--0,93], [✓ korrekt erkannt],
-    [Anderer Winkel / verändertes Licht], [0,63--0,74], [✓ korrekt erkannt],
+    [Anderer Winkel / verändertes Licht], [0,57--0,74], [✓ korrekt erkannt],
     [Extremer Winkel], [0,40], [✗ verpasst (unter Schwellenwert)],
     [Fremde Person gegen registriertes Profil], [−0,04 bis −0,09], [✓ korrekt abgelehnt],
   ),
@@ -49,7 +49,7 @@ Wie sich Schwellenwert und Erkennung im Feld verhalten, zeigt die folgende Tabel
   caption: [Eigene Kosinus-Score-Messreihe zur Schwellenwert-Kalibrierung (Schwellenwert: 0,52)],
 ) <tab:scores>
 
-Der Schwellenwert 0,52 sitzt damit klar zwischen dem niedrigsten korrekten Treffer (0,63) und dem ersten Ausreißer bei extremem Winkel (0,40) --- und weit über den negativen Scores fremder Personen. Der Literatur-Startwert von 0,65 @deng2019arcface[S.~4--5] hätte die Grenzfälle bei 0,63--0,64 fälschlich als neue Person gewertet; der kalibrierte Betriebspunkt 0,52 deckt auch diese Fälle zuverlässig ab. Für den Kiosk, wo eine Falschablehnung nur störend, eine Falschakzeptanz aber schwerwiegender ist, ist dieser Betriebspunkt angemessen.
+Der Schwellenwert 0,52 sitzt damit klar zwischen dem niedrigsten korrekten Treffer (0,63) und dem ersten Ausreißer bei extremem Winkel (0,40) --- und weit über den negativen Scores fremder Personen. Der Literatur-Startwert von 0,65 @deng2019arcface[S.~4--5] hätte die Grenzfälle bei 0,57--0,64 fälschlich als neue Person gewertet; der kalibrierte Betriebspunkt 0,52 deckt auch diese Fälle zuverlässig ab. Für den Kiosk, wo eine Falschablehnung nur störend, eine Falschakzeptanz aber schwerwiegender ist, ist dieser Betriebspunkt angemessen.
 
 Der LFW-Wert von 99,83 % ist dabei ein publizierter Benchmark des Modells, keine eigene Messung --- er belegt die grundsätzliche Eignung des Verfahrens, während die Feld-Tauglichkeit im eigenen Testbetrieb über die Schwellenwert-Kalibrierung am Einsatzstandort bestätigt wurde (vgl. Kap.~5.1). Da ein Kiosk dauerhaft an einem festen Platz mit stabilem Licht steht, genügt diese Kalibrierung einmalig bei der Inbetriebnahme. Das System ist damit passgenau auf den vorgesehenen Einsatz --- einen internen, datenschutzkonform eingewilligten Personenkreis --- zugeschnitten und dort zuverlässig. Für eine spätere Öffnung auf ein breites Publikum ließe sich die Erkennung über verschiedene Bevölkerungsgruppen hinweg zusätzlich absichern, wie es bei öffentlichen biometrischen Systemen üblich ist @buolamwini2018gendershades[S.~2--7] (vgl.~Kap.~3.7).
 
