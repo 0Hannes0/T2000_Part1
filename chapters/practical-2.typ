@@ -33,7 +33,7 @@ Es ruft den Endpunkt `/api/summarize` auf, der die Gesprächshistorie an ein Spr
 Ein fester JSON-Schema-Prompt zwingt das Modell, genau die drei Felder `summary`, `facts_sentences` und `facts` zurückzugeben --- die Ausgabe ist damit direkt maschinenlesbar.
 
 Die `facts_sentences` sind bewusst als kurze Einzelaussagen gespeichert --- ein Fakt pro Chunk.
-Das ist für die spätere Suche wichtig: Ein einzelner, klarer Satz liegt im Vektorraum an einer eindeutigen Stelle, während ein längerer Absatz mehrere Themen mischt und dadurch schwerer wiederzufinden ist @xu2022beyondgoldfish[S.~5180].
+Das ist für die spätere Suche wichtig: Ein einzelner, klarer Satz liegt im Vektorraum an einer eindeutigen Stelle, während ein längerer Absatz mehrere Themen mischt und dadurch schwerer wiederzufinden ist.
 Dabei wird nicht jeder Satz zu einem Fakt: Das Modell extrahiert nur dort Aussagen, wo es einen persönlichen Bezug gibt --- etwa eine Vorliebe oder ein wiederkehrendes Thema --- und höchstens fünf davon.
 Das `facts`-Feld enthält dagegen stabile Kerndaten als Metadaten, die ohne Vektorsuche sofort für Begrüßung und Sitzungskonfiguration bereitstehen.
 
