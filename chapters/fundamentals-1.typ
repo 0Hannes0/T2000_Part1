@@ -12,9 +12,9 @@ Das System nutzt BlazeFace als Gesichtsdetektor. Dabei handelt es sich um ein ne
 
 === Interaktionsvalidierung durch Vision-LLM
 
-Das System verzichtet auf klassische Blickrichtungsschätzung (Gaze Estimation), weil sie für jeden neuen Nutzer eine personenspezifische Kalibrierung erfordert; ohne sie verschlechtern sich die Ergebnisse unter realen Bedingungen deutlich @cheng2021gazesurvey[S.~7509--7510], @zhang2015mpiigaze[S.~4511--4512]. In einem öffentlichen Kiosk mit ständig wechselnden Besuchern lässt sich dieser Schritt nicht durchführen.
+Das System verzichtet auf klassische Blickrichtungsschätzung (Gaze Estimation), weil sie für jeden neuen Nutzer eine personenspezifische Kalibrierung erfordert; ohne sie verschlechtern sich die Ergebnisse unter realen Bedingungen deutlich @cheng2021gazesurvey[S.~7511], @zhang2015mpiigaze[S.~4511--4512]. In einem öffentlichen Kiosk mit ständig wechselnden Besuchern lässt sich dieser Schritt nicht durchführen.
 
-Stattdessen fällt die Entscheidung, ob eine Person mit dem Kiosk interagieren möchte, über ein einfaches Ja/Nein-Urteil eines Vision-Sprachmodells: schaut die Person in die Kamera oder nicht. Frontier-Modelle wie Gemini 2.5 Flash verarbeiten Bild und Sprache gemeinsam und klassifizieren visuelle Aufgaben direkt anhand eines natürlichsprachlichen Prompts --- ohne aufgabenspezifisches Training und ohne Beispielbilder @team2023gemini[S.~4--6]. Das passt zum Kiosk mit wechselnden, unbekannten Personen: keine Kalibrierung pro Nutzer, keine Trainingsbeispiele.
+Stattdessen fällt die Entscheidung, ob eine Person mit dem Kiosk interagieren möchte, über ein einfaches Ja/Nein-Urteil eines Vision-Sprachmodells: schaut die Person in die Kamera oder nicht. Frontier-Modelle wie Gemini 2.5 Flash verarbeiten Bild und Sprache gemeinsam und klassifizieren visuelle Aufgaben direkt anhand eines natürlichsprachlichen Prompts --- ohne aufgabenspezifisches Training und ohne Beispielbilder @team2023gemini[S.~12--13]. Das passt zum Kiosk mit wechselnden, unbekannten Personen: keine Kalibrierung pro Nutzer, keine Trainingsbeispiele.
 
 == Biometrische Identifikation mit Gesichts-Embeddings
 
@@ -56,6 +56,6 @@ Die Grundidee, Informationen aus dem begrenzten Kontextfenster in einen externen
 
 === Retrieval-Augmented Generation
 
-Retrieval-Augmented Generation (RAG) verbindet ein Sprachmodell, dessen Wissen fest in den Modellgewichten steckt, mit einem externen, jederzeit aktualisierbaren Wissensspeicher. Der Ablauf ist zweistufig: Zuerst holt ein Retriever passende Dokumente aus dem Vektorindex, dann stützt der Generator seine Antwort auf diese Inhalte. So werden die Antworten konkreter und faktentreuer @lewis2020rag[S.~9460], und das externe Wissen lässt sich austauschen, ohne das Modell neu zu trainieren @guu2020realm[S.~3929--3931] --- für nutzerspezifische Informationen besonders wichtig.
+Retrieval-Augmented Generation (RAG) verbindet ein Sprachmodell, dessen Wissen fest in den Modellgewichten steckt, mit einem externen, jederzeit aktualisierbaren Wissensspeicher. Der Ablauf ist zweistufig: Zuerst holt ein Retriever passende Dokumente aus dem Vektorindex, dann stützt der Generator seine Antwort auf diese Inhalte. So werden die Antworten konkreter und faktentreuer @lewis2020rag[S.~9459], und das externe Wissen lässt sich austauschen, ohne das Modell neu zu trainieren @lewis2020rag[S.~9460] --- für nutzerspezifische Informationen besonders wichtig.
 
 Die Abrufseite arbeitet mit einer semantischen Ähnlichkeitssuche im Embedding-Raum --- nach demselben Prinzip wie die Kosinus-Ähnlichkeit aus Kap.~2.2.1: Anfrage und Dokument werden in denselben Vektorraum übersetzt, thematische Nähe zeigt sich im Abstand der Vektoren. Das System nutzt dafür all-MiniLM-L12-v2 (SBERT-Architektur @reimers2019sbert[S.~3982--3984], 384-dimensionale Vektoren). Der konkrete Einsatz folgt in Kap.~6.2 und 6.3.

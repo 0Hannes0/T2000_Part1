@@ -86,7 +86,7 @@ Findet die Suche passende Chunks, spielt das Backend sie als Systemnachricht in 
 Findet sie nichts, läuft die Sitzung ohne Zusatzkontext weiter --- das Gespräch funktioniert trotzdem, nur eben ohne persönliche Anreicherung.
 
 Der RAG-Abruf hat aber eine eingebaute Schwachstelle: Gibt die Suche thematisch unpassende Chunks zurück --- weil die Anfrage zufällig ähnliche Vektorwerte wie ein fremdes Thema hat --- landen diese als vermeintlich relevanter Kontext beim Sprachmodell, ohne dass das System den Fehler bemerkt.
-Solche stillen Fehltreffer sind ein bekanntes Problem bei RAG-Systemen @lewis2020rag[S.~9466].
+Solche stillen Fehltreffer sind ein bekanntes Problem bei RAG-Systemen @lewis2020rag[S.~9459].
 Zwei Designentscheidungen halten das Risiko klein: die kurzen Einzelaussagen der `facts_sentences` (ein Fakt pro Chunk, vgl. Kap.~6.1), sodass ein Chunk nie mehrere Themen mischt, und die Filterung auf `person_id`, sodass fremde Profile gar nicht in die Suche geraten. Ein Restrisiko bleibt --- thematisch ähnliche, aber inhaltlich unpassende Fakten derselben Person ---, wird durch `k=3` und die Ähnlichkeitsschwelle des Index aber begrenzt. Dasselbe knappe `k=3` hält auch das „Lost in the Middle"-Problem fern, bei dem Modelle Informationen in der Mitte langer Kontexte schlechter nutzen (vgl. Kap.~2.3.1): Drei kompakte, thematisch passende Fakten im Prompt sind besser abrufbar als eine lange, ungezielte Historie @liu2023lostinthemiddle[S.~160--161], sodass deren Position unkritisch bleibt.
 
 == Gruppen-Sessions und History-Isolation
@@ -99,7 +99,7 @@ Der Grund dafür ist, dass sich in einer Gruppe nicht sauber zuordnen lässt, we
 Reden Klaus und eine unbekannte Person gemeinsam --- etwa über SAP-BTP-Migrationsoptionen ---, kann das System hinterher nicht auseinanderhalten, welche Aussage von wem stammt.
 Würde es dieses Gruppengespräch trotzdem in Klaus' persönliches Profil schreiben, landeten fremde Aussagen und Vorlieben in seinen Fakt-Chunks --- diese unbeabsichtigte Vermischung bezeichnet man als Cross-Contamination.
 Um das zu verhindern, speichert das System Gruppen-Chunks ohne Zuordnung zu einer Person und aktualisiert keine Einzelprofile.
-So bleiben biometrische Fakten datenschutzrechtlich nur eindeutig identifizierbaren Einzel-Sessions zugeordnet @krivokucahahn2023biometricprotection[S.~639--641] (vgl. Kap.~3.5).
+So bleiben biometrische Fakten datenschutzrechtlich nur eindeutig identifizierbaren Einzel-Sessions zugeordnet (vgl. Kap.~3.5).
 
 Heikel sind vor allem die Übergänge zwischen Einzel- und Gruppenphase, denn dabei dürfen echte Einzel-Fakten nicht verloren gehen und keine Gruppenaussagen hineinrutschen.
 Spricht Klaus zunächst allein und kommt dann jemand dazu, sichert das System den Solo-Teil, bevor die Gruppenphase startet: `/api/summarize` wird mit dem Flag `was_group_session: false` aufgerufen, sodass Klaus' Einzel-Fakten aus der Solo-Phase in sein Profil einfließen --- egal, was danach in der Gruppe gesprochen wird.

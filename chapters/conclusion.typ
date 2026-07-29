@@ -27,7 +27,7 @@ Die erste ist die Domänenübertragung: Das System ist nicht auf den SAP-Kiosk b
 Die zweite Richtung ist die datenschutzrechtliche Produktivierung. Der Prototyp entstand unter internen Laborbedingungen; die in Kap.~3.5 genannten Voraussetzungen lassen sich in drei Schritte gliedern:
 (1) _Opt-in-Mechanismus_ gemäß Art.~9 Abs.~2 lit.~a DSGVO --- ein Einwilligungs-Dialog, in dem Nutzer der Verarbeitung biometrischer Daten vor der ersten Registrierung aktiv zustimmen;
 (2) _Datenschutz-Folgenabschätzung_ (DSFA) gemäß Art.~35 DSGVO @dsgvo2016[Art.~35] --- eine dokumentierte Risikoanalyse der biometrischen Verarbeitung vor einem produktiven Rollout;
-(3) _Löschfunktion_ gemäß Art.~17 DSGVO @dsgvo2016[Art.~17] --- eine Funktion, über die gespeicherte Embeddings und Gesprächsprofile auf Anfrage vollständig gelöscht werden @krivokucahahn2023biometricprotection[S.~639--641].
+(3) _Löschfunktion_ gemäß Art.~17 DSGVO @dsgvo2016[Art.~17] --- eine Funktion, über die gespeicherte Embeddings und Gesprächsprofile auf Anfrage vollständig gelöscht werden.
 Diese Schritte erfordern keine Architekturumbauten, sondern ergänzende Implementierung auf Basis des bestehenden FaceStore-Interfaces (vgl. Kap.~3.4).
 
 Die dritte Richtung eröffnet noch mehr Potenzial: Rollt man das System für einen größeren und vielfältigeren Personenkreis aus, lässt sich die Erkennung über verschiedene Bevölkerungsgruppen hinweg noch breiter optimieren und die Langzeitstabilität des EMA-Gedächtnisses über viele Monate weiter ausbauen.

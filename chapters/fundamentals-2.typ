@@ -87,7 +87,7 @@ Die folgende Tabelle vergleicht die evaluierten Detektionsansätze anhand dieser
 
 YOLO-basierte Detektoren erkennen Gesichter aus allen Winkeln, auch Seitenansichten, und sind damit ungeeignet: In eigenen Tests löste YOLO regelmäßig bei Personen aus, die nur vorbeigingen oder seitlich im Bild standen. MediaPipe BlazeFace ist dagegen als frontaler Detektor ausgelegt, sodass seitlich stehende oder vorbeigehende Personen von vornherein nicht erkannt werden @bazarevsky2019blazeface[S.~2--3]. Mit ca. 15--30 ms CPU-Latenz pro Frame reicht das für Echtzeit-Verarbeitung auf Standard-Hardware ohne GPU.
 
-Als zweite Filterschicht prüft ein Vision-LLM (Gemini 2.5 Flash) den Blickkontakt. Die naheliegende Alternative wäre klassische Gaze-Estimation (Schätzung der Blickrichtung), die aber eine Kalibrierungssitzung pro Nutzer voraussetzt @kellnhofer2019gaze360[S.~6912--6913], @cheng2021gazesurvey[S.~7510--7512]. An einem öffentlichen Kiosk mit wechselnden, unbekannten Passanten ist das nicht durchführbar --- ohne Kalibrierung verliert das Verfahren unter realen Bedingungen deutlich an Genauigkeit @cheng2021gazesurvey[S.~7509--7510]. Frontier-Modelle wie Gemini klassifizieren das Kamerabild dagegen direkt anhand eines natürlichsprachlichen Prompts, ohne nutzerspezifische Kalibrierung @team2023gemini[S.~4--6].
+Als zweite Filterschicht prüft ein Vision-LLM (Gemini 2.5 Flash) den Blickkontakt. Die naheliegende Alternative wäre klassische Gaze-Estimation (Schätzung der Blickrichtung), die aber eine Kalibrierungssitzung pro Nutzer voraussetzt @cheng2021gazesurvey[S.~7511]. An einem öffentlichen Kiosk mit wechselnden, unbekannten Passanten ist das nicht durchführbar --- ohne Kalibrierung verliert das Verfahren unter realen Bedingungen deutlich an Genauigkeit @cheng2021gazesurvey[S.~7511]. Frontier-Modelle wie Gemini klassifizieren das Kamerabild dagegen direkt anhand eines natürlichsprachlichen Prompts, ohne nutzerspezifische Kalibrierung @team2023gemini[S.~12--13].
 
 == Auswahl des Erkennungsmodells
 
@@ -115,7 +115,7 @@ Die folgende Tabelle stellt die evaluierten Modelle anhand dieser Kriterien gege
   caption: [Vergleich evaluierter biometrischer Erkennungsmodelle (\* reale Genauigkeit im DeepFace-Framework; eigene Beobachtung)],
 ) <tab:modellvergleich>
 
-Alle betrachteten Modelle setzen das Embedding-Raumkonzept um (Kap.~2.2.1) --- sie unterscheiden sich nicht im _Was_, sondern im _Wie_: in der Verlustfunktion, mit der sie trainiert wurden, und im Inferenz-Stack, auf dem sie laufen @schroff2015facenet[S.~815--816], @taigman2014deepface[S.~1701--1703].
+Alle betrachteten Modelle setzen das Embedding-Raumkonzept um (Kap.~2.2.1) --- sie unterscheiden sich nicht im _Was_, sondern im _Wie_: in der Verlustfunktion, mit der sie trainiert wurden, und im Inferenz-Stack, auf dem sie laufen @schroff2015facenet[S.~815--817], @taigman2014deepface[S.~1701--1703].
 
 Ausgangspunkt der Evaluation war das DeepFace-Framework, das eine schnelle erste Integration erlaubte. Im Entwicklungsbetrieb erreichte es unter realen Bedingungen aber nur ca. 92~% Genauigkeit bei ca. 300~ms Latenz pro Embedding und erfüllte die Echtzeit-Anforderung nicht. Das gab den Ausschlag für den Wechsel zu InsightFace buffalo\_l (ArcFace ResNet50): 99,83~% LFW-Genauigkeit bei ca. 80~ms CPU-Latenz (eigene Messung). Der Genauigkeitsvorsprung geht auf die ArcFace-Verlustfunktion zurück (vgl. Kap.~2.2.2) @deng2019arcface[S.~4692--4694], @guo2019facesurvey[S.~3--5]. Die niedrigere Latenz ist relevant, weil der Presence Service im Takt von 1,0~s scannt (vgl. Kap.~4.1) und das Embedding innerhalb dieses Intervalls fertig sein muss.
 
@@ -142,7 +142,7 @@ Die Persistenzschicht speichert die Gesichtsembeddings und das Gesprächsgedäch
   caption: [Vergleich evaluierter Persistenzlösungen für biometrische Embeddings],
 ) <tab:persistenzvergleich>
 
-Das FaceStore-ABC gibt allen Backends eine einheitliche Schnittstelle mit `find_profile`, `upsert_profile` und `find_relevant_chunks` vor. Damit hängt der Tracker-Code nur von der abstrakten Schnittstelle ab, nicht von einer konkreten Datenbank (Dependency-Inversion-Prinzip) @martin2017cleanarchitecture[S.~65--70]; der Wechsel zwischen lokaler und Produktiv-Persistenz erfolgt per Umgebungsvariable.
+Das FaceStore-ABC gibt allen Backends eine einheitliche Schnittstelle mit `find_profile`, `upsert_profile` und `find_relevant_chunks` vor. Damit hängt der Tracker-Code nur von der abstrakten Schnittstelle ab, nicht von einer konkreten Datenbank (Dependency-Inversion-Prinzip) @martin2017cleanarchitecture[S.~87--94]; der Wechsel zwischen lokaler und Produktiv-Persistenz erfolgt per Umgebungsvariable.
 
 Für die lokale Entwicklung dient SQLite als dateibasiertes Backend ohne Setup. Im Kubernetes-Deployment auf Azure ist SQLite nicht einsetzbar und wird durch Qdrant ersetzt. Als K8s-native Alternative wurde SAP HANA Cloud Vector Engine geprüft, aber nicht gewählt: HANA ist primär relational, deren Vektorsuche als Erweiterung dazugekommen ist --- für einen Fall, der ausschließlich Vektoren speichert und abfragt, ist das mehr Funktionsumfang als nötig. Qdrant ist dagegen von Grund auf dafür gebaut: schlankere Konfiguration, direkt zugänglicher HNSW-Index und in der Praxis erprobt. Die Entscheidung fiel damit nicht gegen SAP-Infrastruktur, sondern für das passende Werkzeug beim Prototyp.
 
@@ -150,11 +150,11 @@ Qdrant ist eine vektornative Datenbank und läuft als Kubernetes-Pod. Sie nutzt 
 
 == Datenschutz und biometrische Daten
 
-Gesichtsembeddings sind biometrische Daten im Sinne von Art.~9 Abs.~1 DSGVO, da sie aus einer natürlichen Person abgeleitet werden und zur eindeutigen Identifikation taugen @dsgvo2016[Art.~9 Abs.~1]. Solche Daten besonderer Kategorie unterliegen einem strengen Rechtsrahmen @voigt2017gdpr[S.~114--120], @krivokucahahn2023biometricprotection[S.~639--641].
+Gesichtsembeddings sind biometrische Daten im Sinne von Art.~9 Abs.~1 DSGVO, da sie aus einer natürlichen Person abgeleitet werden und zur eindeutigen Identifikation taugen @dsgvo2016[Art.~9 Abs.~1]. Solche Daten besonderer Kategorie unterliegen einem strengen Rechtsrahmen @voigt2017gdpr[S.~110--116], @krivokucahahn2023biometricprotection[S.~639--641].
 
 Das System ist ein interner SAP-Prototyp und wird nicht für Endkunden deployt. Die biometrischen Daten werden ausschließlich im internen Netzwerk verarbeitet: Der Qdrant-Pod läuft im SAP-eigenen Kubernetes-Cluster, und die Embeddings verlassen diesen Cluster nicht. Alle Testpersonen haben eingewilligt.
 
-Für ein reales Kundensystem wären zusätzliche Maßnahmen nötig: ein explizites Opt-in nach Art.~9 Abs.~2 lit.~a DSGVO, das Recht auf Löschung gespeicherter Embeddings nach Art.~17 DSGVO @dsgvo2016[Art.~17] und eine Datenschutz-Folgenabschätzung nach Art.~35 DSGVO @dsgvo2016[Art.~35] @voigt2017gdpr[S.~152--160]. Diese liegen außerhalb des Prototyp-Scopes. Hinzu kommt die gesellschaftliche Akzeptanz: Nutzer akzeptieren biometrische Identifikation eher, wenn Zweck und Datenspeicherung transparent sind @rotter2008biometricacceptance[S.~68--70]. Ein öffentliches Deployment müsste einen transparenten Kamerahinweis und eine klare Opt-out-Möglichkeit früh ins Interface-Design aufnehmen.
+Für ein reales Kundensystem wären zusätzliche Maßnahmen nötig: ein explizites Opt-in nach Art.~9 Abs.~2 lit.~a DSGVO, das Recht auf Löschung gespeicherter Embeddings nach Art.~17 DSGVO @dsgvo2016[Art.~17] und eine Datenschutz-Folgenabschätzung nach Art.~35 DSGVO @dsgvo2016[Art.~35] @voigt2017gdpr[S.~47--52]. Diese liegen außerhalb des Prototyp-Scopes. Hinzu kommt die gesellschaftliche Akzeptanz: Nutzer akzeptieren biometrische Identifikation eher, wenn Zweck und Datenspeicherung transparent sind @miltgen2013biometrics[S.~103--104]. Ein öffentliches Deployment müsste einen transparenten Kamerahinweis und eine klare Opt-out-Möglichkeit früh ins Interface-Design aufnehmen.
 
 == Wirtschaftliche Bewertung
 
