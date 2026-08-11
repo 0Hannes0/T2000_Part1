@@ -21,6 +21,7 @@
 #import "pages/list-of-abbreviations.typ": list-of-abbreviations
 #import "pages/common.typ": outline-page
 #import "pages/appendix.typ": appendix
+#import "pages/abstract.typ": abstract-page
 #import "pages/bibliography.typ": bibliography-page
 #import "pages/declaration.typ": declaration
 #import "pages/ai-declaration.typ": ai-declaration
@@ -126,6 +127,9 @@
 
 // List of abbreviations
 #list-of-abbreviations(labels: labels)
+
+// Abstract
+#abstract-page()
 
 // List of figures
 #outline-page(labels.figures, image)
