@@ -35,11 +35,11 @@ Die drei Hauptdatenflüsse verlaufen über HTTP und WebSocket zwischen Frontend 
 
 Der Presence Service ist die Kernkomponente: Er verarbeitet den Kamerastream, führt Gesichtsdetektion, Tracking und Identifikation durch und speichert die Nutzerprofile. SAP AI Core stellt die Sprachmodelle bereit: Das Gespräch --- Spracheingabe und -ausgabe --- läuft über ein Realtime-Sprachmodell (gpt-4o Realtime), Gemini 2.5 Flash übernimmt die Bild- und Textaufgaben (Gaze-Check, Begrüßung, Sitzungszusammenfassung). Ein Whisper-Modell erzeugt zusätzlich ein Transkript der Nutzeräußerung, das den Kontextabruf für das Gesprächsgedächtnis auslöst (vgl.~Kap.~6.2).
 
+Um die Funktionsweise greifbar zu machen: Ein Nutzer tritt zum zweiten Mal an den Kiosk. Das System erkennt sein Gesicht im Kamerabild und startet einen 4-Sekunden-Timer. Er schaut in Richtung Bildschirm --- das System schickt einen Kameraframe an Gemini, das den Blickkontakt als positiv bewertet. Parallel hat das System sein Gesicht bereits mit dem gespeicherten Profil abgeglichen und den Kontext aus dem letzten Besuch geladen. Mit dem positiven Gaze-Ergebnis geht die Sitzung auf ACTIVE, der Kiosk begrüßt ihn namentlich und knüpft direkt an. Geht jemand nur im Hintergrund vorbei, ist sein Gesicht im Bild zu klein und wird herausgefiltert; wer kurz herschaut und dann weitergeht, besteht den Gaze-Check nicht.
+
 Jede erkannte Person wird über eine `PresenceStateMachine` verwaltet, die drei Zustände kennt: _IDLE_ (Person nicht aktiv erkannt), _CANDIDATE_ (Person erkannt, Interaktionsabsicht wird per Gaze-Check geprüft) und _ACTIVE_ (Gaze-Check positiv, Sitzung läuft). Der interne Verarbeitungsfluss --- von der Kamera über Detektion, Tracking und Identifikation bis zum WebSocket-Broadcast an das Frontend --- wird in den Kapiteln 4 und 5 im Detail beschrieben; Kap.~4.3 zeigt den Zustandsautomaten vollständig.
 
-=== Anforderungsanalyse
-
-Die folgende Tabelle fasst die messbaren Systemanforderungen zusammen, gegen die die Designentscheidungen der nächsten Abschnitte geprüft werden:
+Die folgende Tabelle fasst die messbaren Systemanforderungen zusammen und benennt die Designentscheidung, durch die jede Anforderung theoretisch erfüllt werden soll. Ob sie im Betrieb tatsächlich erfüllt wird, prüft die Evaluation in Kap.~7:
 
 #figure(
   table(
@@ -48,7 +48,7 @@ Die folgende Tabelle fasst die messbaren Systemanforderungen zusammen, gegen die
     inset: (x: 6pt, y: 5pt),
     align: (left, left, left, left),
     table.header(
-      strong[ID], strong[Anforderung], strong[Zielwert], strong[Erfüllt durch],
+      strong[ID], strong[Anforderung], strong[Zielwert], strong[Designentscheidung],
     ),
     [A-01], [Embedding-Latenz auf Standard-CPU], [≤ 100~ms], [InsightFace buffalo\_l via ONNX (~80~ms, vgl. Kap.~3.3)],
     [A-02], [Erkennungsgenauigkeit (LFW-Benchmark)], [≥ 95~%], [ArcFace ResNet50: 99,83~% (vgl. Kap.~3.3)],
@@ -57,10 +57,10 @@ Die folgende Tabelle fasst die messbaren Systemanforderungen zusammen, gegen die
     [A-05], [Sitzungsübergreifender Kontext: wiedererkannter Nutzer erhält relevanten Kontext aus vorheriger Sitzung], [im Betrieb erfüllbar], [Dreikanaliges Gedächtnis + RAG (vgl. Kap.~6)],
   ),
   kind: table,
-  caption: [Anforderungsanalyse: Messbare Systemanforderungen vor den Designentscheidungen],
+  caption: [Systemanforderungen und geplante Designentscheidungen (Evaluation der tatsächlichen Erfüllung in Kap.~7)],
 ) <tab:anforderungen>
 
-Die Anforderungen A-01 bis A-03 folgen aus den Einsatzbedingungen am Kiosk; A-04 ergänzt die Sicherheitsanforderung, die für biometrische Identifikation im öffentlichen Raum wichtig ist. A-05 hält das eigentliche Kernziel fest --- die sitzungsübergreifende Personalisierung, die einen wiedererkannten Nutzer an den letzten Gesprächsstand anknüpfen lässt (vgl. Kap.~6). Ob jede Anforderung erfüllt wird, weisen die folgenden Entscheidungsabschnitte nach (vgl. Kap.~3.2--3.4).
+Die Anforderungen A-01 bis A-03 folgen aus den Einsatzbedingungen am Kiosk; A-04 ergänzt die Sicherheitsanforderung, die für biometrische Identifikation im öffentlichen Raum wichtig ist. A-05 hält das eigentliche Kernziel fest --- die sitzungsübergreifende Personalisierung, die einen wiedererkannten Nutzer an den letzten Gesprächsstand anknüpfen lässt (vgl. Kap.~6). Kap.~3.2 bis 3.4 begründen die einzelnen Designentscheidungen; ob die Anforderungen im Betrieb tatsächlich erfüllt wurden, weist Kap.~7 nach.
 
 == Auswahl des Detektionsansatzes
 
@@ -75,11 +75,11 @@ Die folgende Tabelle vergleicht die evaluierten Detektionsansätze anhand dieser
     inset: (x: 6pt, y: 5pt),
     align: (left, left, left, left, left),
     table.header(
-      strong[Ansatz], strong[Erkannte Winkel], strong[CPU-Latenz], strong[Fehlauslösungen], strong[Ergebnis],
+      strong[Ansatz], strong[Erkannte Winkel], strong[CPU-Latenz], strong[Entscheidungsgrund], strong[Ergebnis],
     ),
-    [MediaPipe BlazeFace], [Nur frontal], [~15–30 ms], [Keine Seitenansichten], [*Gewählt*],
-    [YOLO], [Alle Winkel, auch Seitenansichten], [~20–30 ms], [Hintergrundpersonen, Vorbeigehende], [Verworfen],
-    [Vision-LLM (Gemini)], [Nicht für kontinuierliche Detektion geeignet], [~2 s (vgl.~Kap.~7.2)], [Zu hohe Latenz für Frame-Scanning], [Nicht evaluiert],
+    [MediaPipe BlazeFace], [Nur frontal], [~15–30 ms], [Frontaldetektion schließt Vorbeigehende und Seitenansichten strukturell aus], [*Gewählt*],
+    [YOLO], [Alle Winkel, auch Seitenansichten], [~20–30 ms], [Erkennt Seitenansichten → hohe Fehlauslösungsrate durch Vorbeigehende], [Verworfen],
+    [Vision-LLM (Gemini)], [Nicht für kontinuierliche Detektion ausgelegt], [~2 s (vgl.~Kap.~7.2)], [Latenz zu hoch für Frame-by-Frame-Scanning im Sekunden-Takt], [Verworfen],
   ),
   kind: table,
   caption: [Vergleich evaluierter Gesichtsdetektionsansätze],
@@ -87,11 +87,11 @@ Die folgende Tabelle vergleicht die evaluierten Detektionsansätze anhand dieser
 
 YOLO-basierte Detektoren sind als allgemeine Objektdetektoren konzipiert und nicht auf frontale Gesichter spezialisiert --- sie erkennen Gesichter unabhängig vom Aufnahmewinkel, also auch seitlich vorbeilaufende Passanten oder Personen im Hintergrund, was am Kiosk zu unerwünschten Fehlauslösungen führt. MediaPipe BlazeFace ist dagegen als frontaler Detektor ausgelegt, sodass seitlich stehende oder vorbeigehende Personen von vornherein nicht erkannt werden @bazarevsky2019blazeface[S.~2--3]. Mit ca. 15--30 ms CPU-Latenz pro Frame reicht das für Echtzeit-Verarbeitung auf Standard-Hardware ohne GPU (eigene Messung).
 
-Als zweite Filterschicht prüft ein Vision-LLM (Gemini 2.5 Flash) den Blickkontakt. Die naheliegende Alternative wäre klassische Gaze-Estimation (Schätzung der Blickrichtung), die aber eine Kalibrierungssitzung pro Nutzer voraussetzt @cheng2021gazesurvey[S.~7511]. An einem öffentlichen Kiosk mit wechselnden, unbekannten Passanten ist das nicht durchführbar --- ohne Kalibrierung verliert das Verfahren unter realen Bedingungen deutlich an Genauigkeit @cheng2021gazesurvey[S.~7511]. Frontier-Modelle wie Gemini klassifizieren das Kamerabild dagegen direkt anhand eines natürlichsprachlichen Prompts, ohne nutzerspezifische Kalibrierung @team2023gemini[S.~12--13].
+Als zweite Filterschicht prüft ein Vision-LLM (Gemini 2.5 Flash) den Blickkontakt. Klassische Gaze-Estimation scheidet aus: Sie erfordert eine Kalibrierungssitzung pro Nutzer und ist daher am öffentlichen Kiosk mit wechselnden Passanten nicht einsetzbar (vgl. Kap.~2.1).
 
 == Auswahl des Erkennungsmodells
 
-Das biometrische Erkennungsmodell bestimmt Genauigkeit und Latenz des Identifikationssystems. Die Anforderungen für den Kiosk sind klar: hohe Erkennungsgenauigkeit bei niedriger False-Accept-Rate (Fremde dürfen nicht als bekannte Nutzer durchgehen), CPU-Inferenz ohne GPU-Server, keine Cloud-Abhängigkeit für biometrische Daten und ONNX-Kompatibilität für schlankes Deployment. Diese Kombination schließt viele cloudbasierte oder GPU-abhängige Modelle von vornherein aus.
+Das biometrische Erkennungsmodell bestimmt Genauigkeit und Latenz des Identifikationssystems. Die Anforderungen für den Kiosk sind klar: hohe Erkennungsgenauigkeit bei niedriger False-Accept-Rate (Fremde dürfen nicht als bekannte Nutzer durchgehen), CPU-Inferenz ohne GPU-Server, keine Cloud-Abhängigkeit für biometrische Daten und Kompatibilität mit der ONNX Runtime --- einem plattformunabhängigen Inferenz-Framework, das trainierte Modelle framework-unabhängig (ohne TensorFlow oder PyTorch) CPU-optimiert ausführt @onnxruntime2018. Diese Kombination schließt viele cloudbasierte oder GPU-abhängige Modelle von vornherein aus.
 
 Die folgende Tabelle stellt die evaluierten Modelle anhand dieser Kriterien gegenüber:
 
@@ -112,7 +112,7 @@ Die folgende Tabelle stellt die evaluierten Modelle anhand dieser Kriterien gege
     [dlib face\_recognition], [99,38 %], [~150 ms], [C++/dlib], [Nicht gewählt],
   ),
   kind: table,
-  caption: [Vergleich evaluierter biometrischer Erkennungsmodelle (\* reale Genauigkeit im DeepFace-Framework; eigene Beobachtung)],
+  caption: [Vergleich evaluierter biometrischer Erkennungsmodelle (\* reale Genauigkeit im DeepFace-Framework; eigene Messung im Entwicklungsbetrieb)],
 ) <tab:modellvergleich>
 
 Alle betrachteten Modelle setzen das Embedding-Raumkonzept um (Kap.~2.2.1) --- sie unterscheiden sich nicht im _Was_, sondern im _Wie_: in der Verlustfunktion, mit der sie trainiert wurden, und im Inferenz-Stack, auf dem sie laufen @schroff2015facenet[S.~815--817], @taigman2014deepface[S.~1703--1705].
@@ -148,19 +148,46 @@ Für die lokale Entwicklung dient SQLite als dateibasiertes Backend ohne Setup. 
 
 Qdrant ist eine vektornative Datenbank und läuft als Kubernetes-Pod. Sie nutzt zwei Collections: `face_profiles` mit 512-dimensionalen ArcFace-Embeddings für die Identifikation und `conversation_chunks` mit 384-dimensionalen RAG-Embeddings (all-MiniLM-L12-v2) für das Gesprächsgedächtnis. Als Index dient HNSW (Kap.~2.2.1), der die im Live-Betrieb nötige logarithmische Suchkomplexität liefert @malkov2020hnsw[S.~824--825]. Die Suchzeit bleibt dadurch auch bei vielen tausend Profilen unkritisch, zumal die Embedding-Berechnung (~80~ms, vgl. Kap.~3.3) die Gesamtlatenz dominiert. Die `conversation_chunks`-Collection dient als Gedächtnis im Sinne des in Kap.~2.3.3 hergeleiteten RAG-Mechanismus @lewis2020rag[S.~9460--9461], @guu2020realm[S.~3929--3931]; ihre Nutzung beschreibt Kap.~6.2.
 
+Die folgende Tabelle zeigt je einen exemplarischen Datensatz aus beiden Collections:
+
+#figure(
+  table(
+    columns: (auto, auto, 1fr, auto),
+    stroke: 0.5pt,
+    inset: (x: 6pt, y: 5pt),
+    align: (left, left, left, left),
+    table.header(
+      strong[Collection], strong[Feld], strong[Beispielwert], strong[Typ],
+    ),
+    table.cell(rowspan: 5)[`face_profiles`],
+      [`person_id`], [`"f5f72a91-ecb6-410c-9642-b073ef860fa8"`], [UUID],
+      [`embedding`], [`[0.0258, 0.0145, -0.0312, …]` (512 Werte)], [Float\[\]],
+      [`visit_count`], [`8`], [Integer],
+      [`last_seen`], [`"2026-07-22 12:01:07"`], [Timestamp],
+      [`metadata`], [`{}`], [JSON],
+    table.cell(rowspan: 4)[`conversation_chunks`],
+      [`id`], [`1`], [Integer],
+      [`person_id`], [`"f5f72a91-ecb6-410c-9642-b073ef860fa8"`], [UUID],
+      [`chunk`], [`"Nutzer fragte nach Q3-Umsatzzahlen"`], [String],
+      [`embedding`], [`[0.0121, 0.2041, -0.0334, …]` (384 Werte)], [Float\[\]],
+  ),
+  kind: table,
+  caption: [Qdrant-Collections: je ein exemplarischer Datensatz aus `face_profiles` und `conversation_chunks`],
+) <tab:qdrant-collections>
+
 == Datenschutz und biometrische Daten
 
-Gesichtsembeddings sind biometrische Daten im Sinne von Art.~9 Abs.~1 DSGVO, da sie aus einer natürlichen Person abgeleitet werden und zur eindeutigen Identifikation taugen @dsgvo2016[Art.~9 Abs.~1]. Solche Daten besonderer Kategorie unterliegen einem strengen Rechtsrahmen @dsgvo2016[Art.~9 Abs.~1], @krivokucahahn2023biometricprotection[S.~639--641].
+Gesichtsembeddings sind biometrische Daten, da sie aus einer natürlichen Person abgeleitet werden und zur eindeutigen Identifikation taugen. Solche Daten unterliegen einem strengen Rechtsrahmen @krivokucahahn2023biometricprotection[S.~639--641].
 
-Das System ist ein interner SAP-Prototyp und wird nicht für Endkunden deployt. Die biometrischen Daten werden ausschließlich im internen Netzwerk verarbeitet: Der Qdrant-Pod läuft im SAP-eigenen Kubernetes-Cluster, und die Embeddings verlassen diesen Cluster nicht. Alle Testpersonen haben eingewilligt.
+Das System wurde als interner SAP-Prototyp für den Einsatz in Japan entwickelt und dort erprobt. In Japan regelt primär das Act on the Protection of Personal Information (APPI) sowie die darauf aufbauenden Richtlinien der Personal Information Protection Commission (PPC) den Umgang mit biometrischen Daten; die DSGVO ist nicht anwendbar. Die biometrischen Daten wurden ausschließlich im internen SAP-Netzwerk verarbeitet: Der Qdrant-Pod läuft im SAP-eigenen Kubernetes-Cluster, und die Embeddings verlassen diesen Cluster nicht. Alle Testpersonen haben eingewilligt.
 
-Für ein reales Kundensystem wären zusätzliche Maßnahmen nötig: ein explizites Opt-in nach Art.~9 Abs.~2 lit.~a DSGVO, das Recht auf Löschung gespeicherter Embeddings nach Art.~17 DSGVO @dsgvo2016[Art.~17] und eine Datenschutz-Folgenabschätzung nach Art.~35 DSGVO @dsgvo2016[Art.~35]. Diese liegen außerhalb des Prototyp-Scopes. Hinzu kommt die gesellschaftliche Akzeptanz: Nutzer akzeptieren biometrische Identifikation eher, wenn Zweck und Datenspeicherung transparent sind @miltgen2013biometrics. Ein öffentliches Deployment müsste einen transparenten Kamerahinweis und eine klare Opt-out-Möglichkeit früh ins Interface-Design aufnehmen. Darüber hinaus bieten biometrische Systeme ohne Lebenderkennung eine Angriffsfläche für Präsentationsangriffe --- etwa ein Foto einer registrierten Person vor die Kamera zu halten. Da der Prototyp ausschließlich mit einwilligenden Mitarbeitern im internen Netz betrieben wird, ist dieses Risiko bewusst außerhalb des Scopes; ein produktives Deployment würde Liveness Detection als zusätzliche Schutzschicht erfordern.
+Für eine Ausweitung auf einen EU-Rechtsraum wären zusätzliche Maßnahmen erforderlich: ein explizites Opt-in nach Art.~9 Abs.~2 lit.~a DSGVO @dsgvo2016[Art.~9 Abs.~1], das Recht auf Löschung gespeicherter Embeddings nach Art.~17 DSGVO @dsgvo2016[Art.~17] und eine Datenschutz-Folgenabschätzung nach Art.~35 DSGVO @dsgvo2016[Art.~35] @voigt2017gdpr[S.~47--52]. Diese liegen außerhalb des Prototyp-Scopes. Hinzu kommt die gesellschaftliche Akzeptanz: Nutzer akzeptieren biometrische Identifikation eher, wenn Zweck und Datenspeicherung transparent kommuniziert werden @rukhiran2023biometricacceptance[S.~3--5]. Ein öffentliches Deployment müsste einen transparenten Kamerahinweis und eine klare Opt-out-Möglichkeit früh ins Interface-Design aufnehmen. Darüber hinaus bieten biometrische Systeme ohne Lebenderkennung eine Angriffsfläche für Präsentationsangriffe --- etwa ein Foto einer registrierten Person vor die Kamera zu halten. Da der Prototyp ausschließlich mit einwilligenden Mitarbeitern im internen Netz betrieben wird, ist dieses Risiko bewusst außerhalb des Scopes; ein produktives Deployment würde Liveness Detection als zusätzliche Schutzschicht erfordern.
 
 == Wirtschaftliche Bewertung
 
-Der lokale Verarbeitungsstack nutzt ausschließlich Open-Source-Komponenten: MediaPipe, InsightFace, ONNX Runtime, Qdrant und FastAPI sind lizenzfrei. Damit fallen für die rechenlastigen Kernfunktionen keine Lizenz- oder GPU-Instanzkosten an. Wichtiger als der reine Kostenpunkt ist dabei, dass die biometrische Identifikation --- die latenzsensibelste Operation --- vollständig lokal läuft und dadurch keine Cloud-Abhängigkeit und keine laufenden API-Kosten pro erkanntem Gesicht entstehen.
+Der lokale Verarbeitungsstack nutzt ausschließlich Open-Source-Komponenten: MediaPipe, InsightFace, ONNX Runtime, Qdrant und FastAPI sind lizenzfrei. Damit fallen für die rechenlastigen Kernfunktionen keine Lizenz- oder GPU-Instanzkosten an. Besonders relevant ist das für die Gesichtserkennung: Da sie kontinuierlich mit einem Frame pro Sekunde läuft, würde eine Cloud-API hier die dominante Kostenposition erzeugen --- im Gegensatz zu Gaze-Check und Begrüßung, die nur bei konkreten Nutzerinteraktionen ausgelöst werden.
 
-SAP AI Core wird nur für drei Aufgaben genutzt: Gaze-Check und Begrüßung über Gemini 2.5 Flash sowie den Dialog über das Realtime-Sprachmodell. Der Gaze-Check läuft höchstens einmal pro vier Sekunden Kandidatensichtbarkeit, die Begrüßung nur bei einem vollständigen ACTIVE-Übergang --- der Verbrauch bleibt damit auch im Dauerbetrieb gering. Die folgende Tabelle schätzt die API-Kosten für einen typischen 8-Stunden-Tag mit 30~Besuchern:
+SAP AI Core wird nur für drei Aufgaben genutzt: Gaze-Check und Begrüßung über Gemini 2.5 Flash sowie den Dialog über das Realtime-Sprachmodell. Der Gaze-Check läuft höchstens einmal pro vier Sekunden Kandidatensichtbarkeit, die Begrüßung nur bei einem vollständigen ACTIVE-Übergang --- ihr Verbrauch bleibt damit auch im Dauerbetrieb gering. Die Gesichtserkennung hingegen läuft jeden Frame und würde bei einer Cloud-Lösung den weitaus größten Kostenblock darstellen. Die folgende Tabelle stellt die API-Kosten gegenüber:
 
 #figure(
   table(
@@ -175,19 +202,23 @@ SAP AI Core wird nur für drei Aufgaben genutzt: Gaze-Check und Begrüßung übe
     [Gaze-Check (Gemini 2.5 Flash)], [~45], [~1.350], [identisch\*], [identisch\*], [identisch\*],
     [Begrüßung (Gemini 2.5 Flash)], [30], [900], [identisch\*], [identisch\*], [identisch\*],
     [Dialog (gpt-4o Realtime)], [90], [2.700], [identisch\*], [identisch\*], [identisch\*],
-    [Gesichtserkennung (ArcFace/ONNX)], [30], [900], [*\$0,00*], [~\$0,90], [~\$1,35],
+    [Gesichtserkennung (ArcFace/ONNX)], [28.800 (1/s, 8~h)], [864.000], [*\$0,00*], [~\$28,80], [~\$43,20],
   ),
   kind: table,
   caption: [Geschätzte API-Kosten im 8-Stunden-Kiosk-Betrieb (30~Besucher/Tag). \* Die Sprachmodell-Kosten fallen in allen Szenarien gleich an und werden daher nicht verglichen; verglichen wird nur die biometrische Identifikation. AWS~Rekognition: \$0,001/Bild; Azure~Face~API: \$1,50/1.000~Transaktionen (laut öffentlichem Listenpreis).],
 ) <tab:kostenvergleich>
 
-In absoluten Zahlen ist die Ersparnis gering: Der Prototyp vermeidet Cloud-API-Kosten von rund \$0,90~(AWS~Rekognition) bzw.~\$1,35~(Azure~Face~API) pro Monat für die biometrische Identifikation. Der eigentliche Vorteil der lokalen Verarbeitung liegt damit nicht in der Kostenersparnis, sondern im Datenschutz --- die Biometrie verlässt das interne Netz nicht (vgl. Kap.~3.5) --- und in der Latenz: Weil kein Cloud-Call pro erkanntem Gesicht anfällt, ist die Identifikation mit ~80~ms direkt in den lokalen Erkennungszyklus integriert. Die dominierende Kostenposition im Betrieb sind die Sprachmodell-Aufrufe (gpt-4o Realtime für den Dialog), die in allen Szenarien gleich anfallen und hier nicht verglichen werden. Die eigentliche wirtschaftliche Stärke der lokalen Biometrie zeigt sich bei Skalierung: Bei mehreren Kiosk-Instanzen fallen die Gesichtserkennungskosten weiterhin bei \$0,00, während Cloud-API-Kosten linear mit der Anzahl der Instanzen und Besucher wachsen --- der Kostenvorteil steigt also proportional zur Rollout-Größe.
+Die Gesichtserkennung läuft im System kontinuierlich mit einem Frame pro Sekunde (FRAME\_INTERVAL~=~1,0~s, vgl.~Kap.~4.1) --- bei 8~Stunden Betrieb sind das 28.800~Calls pro Tag. Eine Cloud-API-Lösung würde damit ~\$28,80/Tag bzw.~\$864/Monat (AWS~Rekognition) kosten; mit ONNX lokal entfällt dieser Kostenblock vollständig. Der eigentliche Vorteil der lokalen Verarbeitung liegt damit sowohl in der Kostenersparnis als auch im Datenschutz --- die Biometrie verlässt das interne Netz nicht (vgl.~Kap.~3.5) --- und in der Latenz: Weil kein Cloud-Call pro Frame anfällt, ist die Identifikation mit ~80~ms direkt in den lokalen Erkennungszyklus integriert. Die dominierende Kostenposition im Betrieb sind die Sprachmodell-Aufrufe (gpt-4o Realtime für den Dialog), die in allen Szenarien gleich anfallen und hier nicht verglichen werden.
+
+Die eigentliche wirtschaftliche Stärke der lokalen Biometrie zeigt sich bei Skalierung: Bei mehreren Kiosk-Instanzen fallen die Gesichtserkennungskosten weiterhin bei \$0,00, während Cloud-API-Kosten linear mit der Anzahl der Instanzen wachsen. Bei 10~Kiosks wären das bereits ~\$8.640/Monat (AWS) bzw.~\$12.960/Monat (Azure) --- allein für die Gesichtserkennung. Bei einem unternehmensweiten Rollout mit 50~Instanzen lägen die Kosten bei ~\$43.200 bzw.~\$64.800 pro Monat. Mit lokalem ONNX-Stack bleibt dieser Kostenblock in allen Szenarien bei \$0,00.
+
+Ein zweiter wirtschaftlicher Hebel liegt im Gesprächsgedächtnis selbst. gpt-4o Realtime berechnet jeden Token im Prompt; ohne sitzungsübergreifendes Gedächtnis müsste ein wiederkehrender Nutzer seinen Kontext am Gesprächsbeginn erneut einbringen, was das Modell in Form längerer Nutzeräußerungen verarbeiten muss. Das Gedächtnissystem ersetzt diesen Mehraufwand durch einen kompakten, vorab injizierten `summary`-Chunk von typischerweise 150--300~Tokens (vgl. Kap.~6.1). Bezogen auf 30~Besucher pro Tag, von denen die Hälfte Wiederkehrer sind, ergibt das 15~Sitzungen täglich, in denen der Kontext nicht neu aufgebaut werden muss. Bei gpt-4o Realtime mit öffentlich gelisteten Preisen von \$20,00 pro 1~Million Output-Tokens @openai2024pricing entsprechen 225~Tokens (Mittelwert) je Sitzung rund \$0,0045 pro Wiederkehrer-Sitzung --- also etwa \$2,00 pro Monat für diesen Kiosk. Der direkte monetäre Effekt ist damit bescheiden; der strukturelle Vorteil liegt darin, dass die Ersparnis direkt mit der Nutzungsintensität und der Zahl der Wiederkehrer skaliert: Je mehr Stammnutzer das System kennt, desto stärker wirkt das Gedächtnis als Kostendämpfer beim dominierenden Kostenblock.
 
 
 == Nachhaltigkeitsaspekte
 
 *Ökologisch* profitiert das System davon, dass die Gesichtserkennung ausschließlich auf der CPU des Kiosk-Hosts läuft; ein separater GPU-Server entfällt. Dedizierte GPU-Serverinstanzen weisen erheblich höhere Thermal Design Power (TDP) auf als eingebettete Systeme --- Messungen zu CNN-Inferenz zeigen bereits für kompakte GPU-Boards einen Betriebsleistungsbedarf von rund 11,8~W bei voller Auslastung @canziani2017analysis[S.~4]; Cloud-GPU-Instanzen übersteigen diesen Wert um ein Vielfaches. Das System vermeidet diesen *zusätzlichen* Infrastrukturbedarf vollständig. Auch die CPU-Last fällt durch den Intervallbetrieb (FRAME_INTERVAL = 1,0~s) begrenzt an: Statt Dauerscan wird nur einmal pro Sekunde ein Frame verarbeitet, was die Rechenlast und damit den Energieverbrauch im Leerlauf deutlich reduziert. Der ökologisch dominante Pfad liegt beim Sprachmodell-Dialog über gpt-4o Realtime, dessen Inferenz in einem externen Rechenzentrum ausgeführt wird; für ein Produktivsystem wäre der Einsatz eines lokal gehosteten Open-Source-Sprachmodells die wirksamste weitere Effizienzmaßnahme.
 
-*Sozial* betrifft die Nachhaltigkeit die langfristige gesellschaftliche Verträglichkeit des Systems. Drei Aspekte sind relevant. Erstens stellt die biometrische Registrierung eine Zugangshürde dar: Personen, die sich nicht registrieren möchten oder nicht zuverlässig erkannt werden, erhalten den personalisierten Dienst nicht. Der Grundbetrieb des Kiosks bleibt für nicht registrierte Personen uneingeschränkt nutzbar, was das Exklusionsrisiko begrenzt. Zweitens erfordert soziale Nachhaltigkeit bei biometrischen Systemen langfristige Datensouveränität: Nutzer müssen ihre gespeicherten Profile löschen können (Art.~17 DSGVO @dsgvo2016[Art.~17]). Eine entsprechende Löschfunktion sowie ein expliziter Opt-in-Mechanismus sind im Prototyp noch nicht implementiert --- sie sind als notwendige Schritte für ein produktives Deployment im Ausblick verortet (vgl.~Kap.~8.2). Drittens können Gesichtserkennungsmodelle je nach Zusammensetzung ihres Trainingsdatensatzes für manche Bevölkerungsgruppen höhere Fehlerraten aufweisen @buolamwini2018gendershades[S.~77--82]. Im Rahmen des Projekts wurde das System sowohl von europäischen als auch von asiatischen Nutzern erprobt; in beiden Gruppen funktionierte die Erkennung zuverlässig, was auf eine grundlegende Robustheit des eingesetzten ArcFace-Modells über Bevölkerungsgruppen hinweg hindeutet. Eine systematische demographische Überprüfung --- etwa anhand des NIST Face Recognition Vendor Testing (FRVT) --- wäre dennoch notwendige Voraussetzung für ein öffentliches Deployment.
+*Sozial* betrifft die Nachhaltigkeit die langfristige gesellschaftliche Verträglichkeit des Systems. Drei Aspekte sind relevant. Erstens stellt die biometrische Registrierung eine Zugangshürde dar: Personen, die sich nicht registrieren möchten oder nicht zuverlässig erkannt werden, erhalten den personalisierten Dienst nicht. Der Grundbetrieb des Kiosks bleibt für nicht registrierte Personen uneingeschränkt nutzbar, was das Exklusionsrisiko begrenzt. Zweitens erfordert soziale Nachhaltigkeit bei biometrischen Systemen langfristige Datensouveränität: Nutzer müssen ihre gespeicherten Profile löschen können. Eine entsprechende Löschfunktion sowie ein expliziter Opt-in-Mechanismus sind im Prototyp noch nicht implementiert --- sie sind als notwendige Schritte für ein weiterführendes Deployment im Ausblick verortet (vgl.~Kap.~8.2). Drittens können Gesichtserkennungsmodelle je nach Zusammensetzung ihres Trainingsdatensatzes für manche Bevölkerungsgruppen höhere Fehlerraten aufweisen @buolamwini2018gendershades[S.~77--82]. Im Rahmen des Projekts wurde das System sowohl von europäischen als auch von asiatischen Nutzern erprobt; in beiden Gruppen funktionierte die Erkennung zuverlässig, was auf eine grundlegende Robustheit des eingesetzten ArcFace-Modells über Bevölkerungsgruppen hinweg hindeutet. Eine systematische demographische Überprüfung --- etwa anhand des NIST Face Recognition Vendor Testing (FRVT) --- wäre dennoch notwendige Voraussetzung für ein öffentliches Deployment.
 
 *Ökonomisch* trägt die Architektur zur nachhaltigen Ressourcennutzung bei, indem sie keine zusätzliche Infrastruktur erfordert und auf vorhandener Kiosk-Hardware aufsetzt. Durch die Persistierung von Nutzerprofilen entfällt in Folgesitzungen die erneute Übermittlung von Nutzerkontext als Teil des Gesprächsprompts --- bei einer typischen Profilgröße von 150--300~Tokens und mehreren Folgesitzungen pro Nutzer ergibt sich eine direkte Token-Ersparnis, die direkt mit der Nutzungsintensität skaliert. Gegenläufig besteht ein Abhängigkeitsrisiko: Die Architektur setzt auf gpt-4o Realtime über SAP AI Core als Produktionskomponente; Preisänderungen oder API-Abkündigungen stellen ein ökonomisches Nachhaltigkeitsrisiko dar, das durch eine abstrahierte Modellschicht oder den Wechsel zu einem lokal gehosteten Sprachmodell mittelfristig adressiert werden könnte.

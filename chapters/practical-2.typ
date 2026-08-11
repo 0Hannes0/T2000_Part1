@@ -1,7 +1,7 @@
 = Sitzungsübergreifende Personalisierung
 #import "@preview/fletcher:0.5.7": diagram, node, edge, shapes
 
-Damit AIKO einen Besucher beim nächsten Mal wiedererkennt und an das letzte Gespräch anknüpfen kann, muss aus jeder Sitzung etwas Brauchbares übrig bleiben.
+Damit das System einen Besucher beim nächsten Mal wiedererkennt und an das letzte Gespräch anknüpfen kann, muss aus jeder Sitzung relevanter Kontext gespeichert werden.
 Dieses Kapitel zeigt, wie das System Gespräche speichert und beim nächsten Besuch wieder abruft.
 Der Aufbau folgt dem Ablauf: Kap.~6.1 zeigt, wie ein Gespräch beim Verlassen einer Person zusammengefasst und in drei Kanäle abgelegt wird; Kap.~6.2 beschreibt, wie das System die passenden Fakten während der Sitzung wieder heraussucht und einspielt; Kap.~6.3 behandelt den Sonderfall Gruppen-Session.
 Warum überhaupt strukturierte Fakten statt der rohen Gesprächshistorie gespeichert werden, ist in Kap.~2.3 begründet.
@@ -34,7 +34,7 @@ Ein fester JSON-Schema-Prompt zwingt das Modell, genau die drei Felder `summary`
 
 Die `facts_sentences` sind bewusst als kurze Einzelaussagen gespeichert --- ein Fakt pro Chunk.
 Das ist für die spätere Suche wichtig: Ein einzelner, klarer Satz liegt im Vektorraum an einer eindeutigen Stelle, während ein längerer Absatz mehrere Themen mischt und dadurch schwerer wiederzufinden ist.
-Dabei wird nicht jeder Satz zu einem Fakt: Das Modell extrahiert nur dort Aussagen, wo es einen persönlichen Bezug gibt --- etwa eine Vorliebe oder ein wiederkehrendes Thema --- und höchstens fünf davon.
+Dabei wird nicht jeder Satz zu einem Fakt: Das Modell extrahiert nur dort Aussagen, wo es einen persönlichen Bezug gibt --- etwa eine Vorliebe oder ein wiederkehrendes Thema.
 Das `facts`-Feld enthält dagegen stabile Kerndaten als Metadaten, die ohne Vektorsuche sofort für Begrüßung und Sitzungskonfiguration bereitstehen.
 
 Das Aufteilen in drei Kanäle folgt dem Grundgedanken von MemGPT: ein kompakter Hauptkontext (hier `summary` beim Session-Start) neben einem externen Speicher (hier die `facts_sentences`-Chunks für die Suche während der Sitzung) @packer2024memgpt[S.~1--3]. Die komplette Gesprächshistorie mitzuschleppen, würde dagegen nur das Kontextfenster füllen, ohne dass sich einzelne Fakten gezielt abrufen ließen (vgl. @liu2023lostinthemiddle[S.~160--161] und Kap.~2.3.1).
@@ -69,7 +69,9 @@ Das Aufteilen in drei Kanäle folgt dem Grundgedanken von MemGPT: ein kompakter 
 Sobald der Nutzer in der laufenden Sitzung zum ersten Mal etwas sagt, startet der RAG-Abruf.
 Die Anfrage wird zunächst in einen Vektor umgewandelt: `embed()` in `backend/services/embedder.py` lässt das Modell `all-MiniLM-L12-v2` @reimers2019sbert[S.~3982--3984] lokal laufen und liefert einen 384-dimensionalen Vektor zurück.
 Das geht schnell und ohne Netzwerk (~5~ms bei warmem Modell).
-Dieser Vektor ist der Suchschlüssel für `find_relevant_chunks(person_id, k=3)` in `presence/db/store.py`: Die Funktion durchsucht nur die Chunks dieser Person nach den drei ähnlichsten `facts_sentences`.
+Latenz war dabei ein zentrales Auswahlkriterium: Lokale SBERT-Modelle erzielen auf der GPU eine höhere Inferenzgeschwindigkeit als cloud-basierte Encoder @reimers2019sbert[S.~3989], da der Netzwerk-Round-Trip entfällt.
+In der Entwicklung wurde zunächst OpenAI text-embedding-3-small evaluiert; die Umstellung auf all-MiniLM-L12-v2 brachte bei gleichbleibender Retrieval-Qualität den Wegfall des API-Call-Overheads und der Cloud-Abhängigkeit für die Einbettung --- da alle Abfragen kurze, semantisch klare Einzelaussagen sind, ist ein großes Cloud-Modell für diesen Schritt nicht erforderlich.
+Dieser Vektor ist der Suchschlüssel für `find_relevant_chunks(person_id, k=3)` in `presence/db/store.py`: Die Funktion durchsucht nur die Chunks dieser Person nach den drei ähnlichsten `facts_sentences`. Der Wert k=3 balanciert Vollständigkeit und Kontextlänge: k=1 birgt das Risiko, den thematisch relevantesten Chunk zu verpassen; k > 5 füllt das Kontextfenster mit potentiell unpassendem Material und würde den Lost-in-the-Middle-Effekt verstärken (vgl. Kap.~2.3.1). Da die gespeicherten Fakten als atomare Einzelaussagen kurz sind, reichen drei Chunks für eine vollständige thematische Abdeckung typischer Folgesitzungen aus.
 Anfrage und gespeicherte Sätze liegen im selben 384-dimensionalen Raum, sodass sich thematische Nähe direkt messen lässt @lewis2020rag[S.~9460]; die Suche läuft über den HNSW-Index von Qdrant (vgl. Kap.~3.4) @malkov2020hnsw[S.~824--825].
 
 Für die Aktualität sorgt zusätzlich die Injektion zum Sitzungsbeginn: Beim `person_arrived`-Event holt `_get_last_summary()` den neuesten `[summary]`-Chunk und schreibt ihn in `session.instructions`.

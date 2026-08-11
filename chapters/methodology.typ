@@ -53,10 +53,12 @@ Der Rückweg von ACTIVE nach IDLE greift erst, wenn `LEAVE_SECS` = 10,0 s lang k
 
 == Paralleles Multi-Person-Tracking und Gruppen-Erkennung
 
+Am Kiosk können sich mehrere Personen gleichzeitig im Kamerabild befinden --- entweder weil mehrere Personen gemeinsam herantreten oder weil sich jemand zu einer laufenden Sitzung dazustellt. Das System verfolgt daher jede erkannte Person separat und führt den vollständigen Erkennungsprozess für jede unabhängig durch.
+
 Das Multi-Person-Tracking wird über `POSITION_MATCH_RADIUS` = 120 px, `SIMILARITY_THRESHOLD` = 0,52 und das Sammel-Fenster `GROUP_ARRIVAL_WINDOW_SECS` = 2,0 s gesteuert (vollständige Parameter siehe Anhang A2).
 
 Der `PersonTracker` führt für jede erkannte Person eine eigene Zustandsmaschine. Jede durchläuft den IDLE → CANDIDATE → ACTIVE-Zyklus aus Kap.~4.3 unabhängig von den anderen im Bild: CANDIDATE-Timer, Gaze-Ergebnis und Identität einer Person beeinflussen nie den Zustand einer anderen. Mehrere Personen können also gleichzeitig den CANDIDATE-Übergang durchlaufen.
 
-Zur Zuordnung neuer Gesichter zu bekannten Personen prüft der Tracker zuerst eine schnelle, positionsbasierte Stufe; nur bei Uneindeutigkeit wird das teurere ArcFace-Embedding berechnet. Dieses zweistufige Tracking-by-Detection --- Position zuerst, Erscheinungsbild nur bei Bedarf --- passt gut zum Kiosk, wo Personen länger stehen und zwischendurch wegsehen @bewley2016sort[S.~3464--3466], @wojke2017deepsort[S.~3645--3647], @barquero2020longtermtracking[S.~1--3]. Schwellwerte und vollständiger Algorithmus stehen in Kap.~5.2.
+Zur Zuordnung neuer Gesichter zu bekannten Personen prüft der Tracker zuerst eine schnelle, positionsbasierte Stufe; nur bei Uneindeutigkeit wird das ArcFace-Embedding berechnet. Dieses zweistufige Tracking-by-Detection --- Position zuerst, Erscheinungsbild nur bei Bedarf --- passt gut zum Kiosk, wo Personen länger stehen und zwischendurch wegsehen @bewley2016sort[S.~3464--3466], @wojke2017deepsort[S.~3645--3647], @barquero2020longtermtracking[S.~1--3]. Schwellwerte und vollständiger Algorithmus stehen in Kap.~5.2.
 
 Für Gruppen gilt das Sammel-Fenster `GROUP_ARRIVAL_WINDOW_SECS` = 2,0 s: Erreichen mehrere Personen innerhalb dieser Zeit die ACTIVE-Schwelle, fasst das System sie zu einem gemeinsamen `group_arrived`-Ereignis zusammen --- warum diese Unterscheidung für das Gesprächsgedächtnis wichtig ist, zeigt Kap.~6.3. IDLE-Einträge werden nach `LEAVE_SECS` · 6 ≈ 60 s entfernt, damit das Register nicht unbegrenzt wächst.

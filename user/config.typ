@@ -34,7 +34,6 @@
   study-program:     "Informatik",
   company:           "SAP SE, 88677 Markdorf",
   company-supervisor:"Albrecht Gunter",
-  supervisor:        "[Gutachter DHBW]",
   submission-date:   "07.09.2026",
 
   // Seminar paper only

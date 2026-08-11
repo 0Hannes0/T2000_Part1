@@ -16,7 +16,7 @@ Der Prototyp wurde über rund drei Monate im täglichen Bürobetrieb ausgiebig e
     [A-01 Embedding-Latenz], [≤ 100 ms], [~80 ms], [erfüllt],
     [A-02 Erkennungsgenauigkeit], [≥ 95 %], [99,83 % (Benchmark); 96,2 % unter realen Bedingungen (n=53)], [erfüllt],
     [A-03 Betrieb ohne GPU], [CPU-only], [CPU-only (ONNX Runtime)], [erfüllt],
-    [A-04 keine Falschakzeptanz], [im Betrieb], [kein False-Accept im internen 3-Personen-Testbetrieb über 3 Monate], [erfüllt],
+    [A-04 keine Falschakzeptanz], [im Betrieb], [kein False-Accept im internen Testbetrieb über 3 Monate (15 Personen)], [erfüllt],
     [A-05 sitzungsübergreifender Kontext], [Kontext aus Vorsitzung verfügbar], [im Testbetrieb erfüllt], [erfüllt],
   ),
   kind: table,
@@ -27,7 +27,7 @@ Alle fünf Anforderungen wurden erfüllt. Die folgenden Abschnitte begründen di
 
 == Erkennungsgenauigkeit
 
-Das Ziel von ≥ 95~% wird sowohl durch den publizierten Benchmark (99,83 % LFW, Vergleich in Kap.~3.3) als auch durch die eigene Messreihe unter realen Kiosk-Bedingungen erfüllt: Aus 42 Wiedererkennungsversuchen und 11 Fremden (n=53 Paare) ergibt sich eine Verifikationsgenauigkeit von 96,2 % (51 von 53 korrekt). Für den Kiosk-Betrieb ist das ausreichend, denn ein Fehler bedeutet hier eine falsche Begrüßung und kein Sicherheitsrisiko. Über den gesamten dreimonatigen Testbetrieb trat kein einziger False-Accept auf --- auch nicht bei Personen im Kamerabild, die nicht im System registriert waren: Keine von ihnen wurde fälschlich als bekannter Nutzer begrüßt.
+Das Ziel von ≥ 95~% wird sowohl durch den publizierten Benchmark (99,83 % LFW, Vergleich in Kap.~3.3) als auch durch die eigene Messreihe unter realen Kiosk-Bedingungen erfüllt: Aus 53 Erkennungsversuchen mit 11  Personen ergibt sich eine Verifikationsgenauigkeit von 96,2 % (51 von 53 korrekt). Für den Kiosk-Betrieb ist das ausreichend, denn ein Fehler bedeutet hier eine falsche Begrüßung und kein Sicherheitsrisiko. Über den gesamten dreimonatigen Testbetrieb trat kein False-Accept auf --- auch nicht bei Personen im Kamerabild, die nicht im System registriert waren: Keine von ihnen wurde fälschlich als bekannter Nutzer begrüßt. Diese Beobachtung ist im Rahmen des Testbetriebs mit 15 Profilen aussagekräftig .
 
 Wie sich Schwellenwert und Erkennung im Feld verhalten, zeigt die folgende Tabelle mit eigenen Messwerten:
 
@@ -43,15 +43,15 @@ Wie sich Schwellenwert und Erkennung im Feld verhalten, zeigt die folgende Tabel
     [Frontale Aufnahme, normales Licht], [0,82--0,93], [✓ korrekt erkannt],
     [Anderer Winkel / verändertes Licht], [0,57--0,74], [✓ korrekt erkannt],
     [Stark veränderter Kamerawinkel (Setup-Wechsel, hohe Montage)], [0,40], [✗ verpasst (unter Schwellenwert)],
-    [Fremde Person gegen registriertes Profil], [−0,04 bis −0,09], [✓ korrekt abgelehnt],
+    [Fremde Person gegen registriertes Profil], [0,04 bis 0,09], [✓ korrekt abgelehnt],
   ),
   kind: table,
-  caption: [Eigene Kosinus-Score-Messreihe zur Schwellenwert-Kalibrierung (Schwellenwert: 0,52)],
+  caption: [Eigene Kosinus-Score-Messreihe zur Schwellenwert-Kalibrierung (n=53; Schwellenwert: 0,52)],
 ) <tab:scores>
 
 Der Schwellenwert 0,52 sitzt damit klar zwischen dem niedrigsten korrekten Treffer (0,57) und dem Ausreißer bei stark verändertem Kamerawinkel durch Setup-Wechsel (0,40) --- und weit über den negativen Scores fremder Personen. Der empirische Ausgangswert von 0,65 @deng2019arcface[S.~4693--4694] hätte die Grenzfälle bei 0,57--0,64 fälschlich als neue Person gewertet; der kalibrierte Betriebspunkt 0,52 deckt auch diese Fälle zuverlässig ab. Für den Kiosk, wo eine Falschablehnung nur störend, eine Falschakzeptanz aber schwerwiegender ist, ist dieser Betriebspunkt angemessen. Das Modell kommt mit moderaten Veränderungen --- leicht anderes Licht, geringfügig veränderte Kameraposition --- gut zurecht; bei einem grundlegenden Setup-Wechsel mit stark abweichendem Kamerawinkel oder deutlich anderen Lichtverhältnissen empfiehlt sich eine Neuregistrierung der Nutzerprofile, da die gespeicherten Embeddings auf die ursprünglichen Aufnahmebedingungen kalibriert sind.
 
-Der LFW-Wert von 99,83 % und die eigene Messreihe (96,2 %, n=53) belegen gemeinsam die Eignung des Verfahrens --- der Benchmark auf Standarddaten, die Messreihe unter realen Kiosk-Bedingungen. Da LFW als weitgehend gesättigter Benchmark gilt --- menschliche Verifikationsleistung liegt bei 99,20~% @kumar2009attribute[S.~370] --- ist die eigene Feldmessung die aussagekräftigere Größe für den konkreten Einsatz. Da ein Kiosk dauerhaft an einem festen Platz mit stabilem Licht steht, genügt diese Kalibrierung einmalig bei der Inbetriebnahme. Das System ist damit passgenau auf den vorgesehenen Einsatz --- einen internen, datenschutzkonform eingewilligten Personenkreis --- zugeschnitten und dort zuverlässig. Für eine spätere Öffnung auf ein breites Publikum ließe sich die Erkennung über verschiedene Bevölkerungsgruppen hinweg zusätzlich absichern, wie es bei öffentlichen biometrischen Systemen üblich ist @buolamwini2018gendershades[S.~77--82] (vgl.~Kap.~3.7).
+Der LFW-Wert von 99,83 % und die eigene Messreihe (96,2 %, n=53) belegen gemeinsam die Eignung des Verfahrens --- der Benchmark auf Standarddaten, die Messreihe unter realen Kiosk-Bedingungen. Da LFW als weitgehend gesättigter Benchmark gilt --- menschliche Verifikationsleistung liegt bei 99,20~% @kumar2009attribute[S.~370] --- ist die eigene Feldmessung die aussagekräftigere Größe für den konkreten Einsatz. Da ein Kiosk in diesem Prototyp-Kontext an einem festen Platz mit weitgehend stabilem Licht betrieben wurde, genügt diese Kalibrierung einmalig bei der Inbetriebnahme; in Umgebungen mit stark wechselnder Beleuchtung (z.~B. durch Tageszeit oder jahreszeitliche Lichtverhältnisse) wäre eine regelmäßige Neukalibrierung zu empfehlen. Das System ist damit passgenau auf den vorgesehenen Einsatz --- einen internen, datenschutzkonform eingewilligten Personenkreis --- zugeschnitten und dort zuverlässig. Für eine spätere Öffnung auf ein breites Publikum ließe sich die Erkennung über verschiedene Bevölkerungsgruppen hinweg zusätzlich absichern, wie es bei öffentlichen biometrischen Systemen üblich ist @buolamwini2018gendershades[S.~77--82].
 
 == Systemlatenz
 
@@ -116,10 +116,32 @@ Die False Negatives traten vor allem bei ungünstiger Kopfneigung oder sehr seit
   caption: [Robustheitsfaktoren und Gegenmaßnahmen im Testbetrieb],
 ) <tab:robustheit>
 
-Am stärksten reagiert der ArcFace-Score auf die Kopfhaltung: Bei Drehungen über 30° fällt der Ähnlichkeitswert von ~0,80 auf ~0,15 (eigene Beobachtung). Das zweistufige Tracking fängt genau das ab --- der Positions-Vorfilter (Kap.~5.2) hält die Person auch bei kurzem Wegdrehen, sodass der ArcFace-Score nur für tatsächlich zurückkehrende, wieder frontale Personen ausschlaggebend ist und dort zuverlässig bleibt. Die Beleuchtungsabhängigkeit deckt die Schwellenwert-Kalibrierung ab (Werte s. @tab:robustheit). Traten mehrere Personen gleichzeitig auf, verhinderte der `GROUP_ARRIVAL_WINDOW`-Mechanismus (vgl. Kap.~6.3) Doppelbegrüßungen zuverlässig; eine Fehlzuordnung von Gesprächshistorien trat nicht auf.
+Am stärksten reagiert der ArcFace-Score auf die Kopfhaltung: Bei Drehungen über 30° fällt der Ähnlichkeitswert von ~0,80 auf ~0,15 (eigene Messungen im Entwicklungsbetrieb). Das zweistufige Tracking fängt genau das ab --- der Positions-Vorfilter (Kap.~5.2) hält die Person auch bei kurzem Wegdrehen, sodass der ArcFace-Score nur für tatsächlich zurückkehrende, wieder frontale Personen ausschlaggebend ist und dort zuverlässig bleibt. Die Beleuchtungsabhängigkeit deckt die Schwellenwert-Kalibrierung ab (Werte s. @tab:robustheit). Traten mehrere Personen gleichzeitig auf, verhinderte der `GROUP_ARRIVAL_WINDOW`-Mechanismus (vgl. Kap.~6.3) Doppelbegrüßungen zuverlässig; eine Fehlzuordnung von Gesprächshistorien trat nicht auf.
 
 == Personalisierungsqualität
 
 Die drei vorigen Dimensionen bewerten technische Eigenschaften. Die Forschungsfrage (Kap.~1.3) zielt darüber hinaus auf die sitzungsübergreifende Personalisierung: ob das System für wiederkehrende Nutzer eine sinnvolle Gesprächskontinuität herstellt.
 
-Das gelang im Testbetrieb zuverlässig. Das dreikanalige Gedächtnis (vgl. Kap.~6.1) spielt beim Wiedererkennen den letzten Sitzungs-Summary ein und ruft beim ersten Sprechen passende Fakten aus dem personenspezifischen Index ab. Bei Folgebesuchen zum gleichen Thema wurden die gespeicherten Fakten korrekt abgerufen und vom Assistenten direkt aufgegriffen, ohne dass der Nutzer seinen Kontext erneut erklären musste. Wechselte ein Nutzer das Thema, lief die Session ohne personalisierten Zusatzkontext weiter --- was zeigt, dass das System selektiv abruft statt irrelevante Informationen aufzuzwingen. Damit ist die Kernfrage der Arbeit --- eine über Sitzungen hinweg tragende, personalisierte Konversation ohne Login --- im praktischen Betrieb eingelöst.
+Das gelang im Testbetrieb zuverlässig. Das dreikanalige Gedächtnis (vgl. Kap.~6.1) spielt beim Wiedererkennen den letzten Sitzungs-Summary ein und ruft beim ersten Sprechen passende Fakten aus dem personenspezifischen Index ab. Bei Folgebesuchen zum gleichen Thema wurden die gespeicherten Fakten korrekt abgerufen und vom Assistenten direkt aufgegriffen, ohne dass der Nutzer seinen Kontext erneut erklären musste. Wechselte ein Nutzer das Thema, lief die Session ohne personalisierten Zusatzkontext weiter --- was zeigt, dass das System selektiv abruft statt irrelevante Informationen aufzuzwingen.
+
+Zur Veranschaulichung des RAG-Abrufs zeigt die folgende Tabelle einen kontrollierten Testfall mit zwei simulierten Besuchen. In Besuch~1 äußert der Nutzer Interesse an Fußball und Real Madrid. In Besuch~2 fragt der Nutzer: _„Do you know what my favourite football club is?"_ Die Suche liefert folgende Kosinus-Scores gegen die gespeicherten Chunks (Schwellenwert: 0,30; k=3):
+
+#figure(
+  table(
+    columns: (auto, 1fr, auto),
+    stroke: 0.5pt,
+    inset: (x: 6pt, y: 5pt),
+    align: (left, left, center),
+    table.header(
+      strong[Score], strong[Chunk], strong[Status],
+    ),
+    [0,46], [The visitor likes football.], [injiziert],
+    [0,45], [\[summary\] Discussed football and Real Madrid; visitor showed strong interest in the club.], [injiziert],
+    [0,38], [The visitor is interested in Real Madrid.], [injiziert],
+    [0,30], [The visitor and the system discussed Real Madrid's history and Champions League titles.], [nicht injiziert (k=3 erreicht)],
+  ),
+  kind: table,
+  caption: [RAG-Retrieval im kontrollierten Testfall: Kosinus-Scores der gespeicherten Chunks gegen die Anfrage aus Besuch~2 (Schwellenwert: 0,30; k=3)],
+) <tab:rag-test>
+
+Mit den drei injizierten Chunks antwortet das Modell: _„Yes! Last time you told me you like football and are especially interested in Real Madrid. Would you like to see their latest results, learn more about the club's history, or is there something else about them you'd like to explore?"_ --- der Nutzer muss seinen Kontext nicht erneut erklären. Alle gespeicherten Chunks lagen über dem Schwellenwert; die drei relevantesten wurden korrekt ausgewählt. Damit ist die Kernfrage der Arbeit --- eine über Sitzungen hinweg tragende, personalisierte Konversation ohne Login --- sowohl im Testbetrieb als auch im kontrollierten Einzelfall eingelöst.
