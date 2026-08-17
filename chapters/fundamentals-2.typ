@@ -51,7 +51,7 @@ Die folgende Tabelle fasst die messbaren Systemanforderungen zusammen und benenn
       strong[ID], strong[Anforderung], strong[Zielwert], strong[Designentscheidung],
     ),
     [A-01], [Embedding-Latenz auf Standard-CPU], [≤ 100~ms], [InsightFace buffalo\_l via ONNX (~80~ms, vgl. Kap.~3.3)],
-    [A-02], [Erkennungsgenauigkeit (LFW-Benchmark)], [≥ 95~%], [ArcFace ResNet50: 99,83~% (vgl. Kap.~3.3)],
+    [A-02], [Erkennungsgenauigkeit unter realen Kiosk-Bedingungen], [≥ 95~%], [ArcFace ResNet50: 96,2~% real, 99,83~% LFW (vgl. Kap.~3.3, Kap.~7.1)],
     [A-03], [Infrastruktur CPU-only, kein GPU-Server], [Hard Constraint], [ONNX Runtime CPUExecutionProvider (vgl. Kap.~3.3)],
     [A-04], [Keine Falschakzeptanz im Betrieb], [keine im Test], [Schwellenwert-Kalibrierung 0,52 (vgl. Kap.~5.1, Kap.~7.1)],
     [A-05], [Sitzungsübergreifender Kontext: wiedererkannter Nutzer erhält relevanten Kontext aus vorheriger Sitzung], [im Betrieb erfüllbar], [Dreikanaliges Gedächtnis + RAG (vgl. Kap.~6)],
